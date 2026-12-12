@@ -79,6 +79,7 @@ Not our track (a red-team game against the organiser's bank agents).
 - [ ] README: case, never-rules table, how to run, Known gaps, Monday next step, honest "built today" note
 - [ ] The juror's-try list in NEVER-RULES.md holds by hand with the real agent
 - [ ] `.env` not committed; `git log -p | grep -i "api_key\|sk-"` shows nothing
+- [ ] ~19:00, approved by the founder: `git grep -i` for old names and `git ls-files .env` both clean, then squash history into one commit (orphan branch), confirm the exact commands with the founder, `git push --force origin main`
 - [ ] Commit and tag at/before 19:30 (`git tag hohohack-submission && git push --tags`)
-- [ ] `npm run test:cost` run once; numbers copied into SUBMISSION.md field 13
-- [ ] SUBMISSION.md filled from real results and pasted into the form; form sent
+- [ ] `npm run test:cost` run once; numbers copied into the submission draft (field 13)
+- [ ] Submission draft (~/Downloads/guardclaus-SUBMISSION.md) filled from real results and pasted into the form; form sent

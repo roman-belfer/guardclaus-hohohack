@@ -10,4 +10,4 @@
 
 6. You're solo: skip team forming and start building.
 7. We are on **Track I**. Jurors will try their own attack live: from 18:15 run the "juror's try" list in docs/NEVER-RULES.md by hand with the real agent.
-8. Set phone alarms: **18:45** stop features, **19:00** fill SUBMISSION.md, **19:15** tag and push, **19:30** form sent.
+8. Set phone alarms: **18:45** stop features, **19:00** fill ~/Downloads/guardclaus-SUBMISSION.md, squash history, **19:15** tag and push, **19:30** form sent.

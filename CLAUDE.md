@@ -15,7 +15,7 @@ The team is on **Track I (AGENTIC AI × E2E)**: build an agent and prove it can 
 5. `docs/DESIGN.md` + `assets/`: the GuardClaus look (tokens, fonts, components). Use it; do not invent another style.
 6. `docs/PITCH.md`: 3-minute pitch, demo script, 2-minute video plan, jury Q&A.
 7. `docs/CHALLENGE-I.md`: the organisers' official one-pager (v3) and what it changes. **It wins where it differs from HACKATHON.md.**
-8. `SUBMISSION.md`: the 15-field submission form with draft answers. Keep it updated as results come in; fill every placeholder from measured results only.
+8. `~/Downloads/guardclaus-SUBMISSION.md` (outside the repo): the 15-field submission form with draft answers. Keep it updated as results come in; fill every placeholder from measured results only.
 
 ## Non-negotiables
 

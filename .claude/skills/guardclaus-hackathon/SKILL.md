@@ -13,7 +13,7 @@ Read `CLAUDE.md` at the repo root first, then the file in `docs/` that matches t
 - Product story, honest claims, EU stack: `docs/PRODUCT.md`
 - Look and components (tokens, fonts in `assets/fonts/`): `docs/DESIGN.md`
 - Pitch, demo script, video, jury Q&A: `docs/PITCH.md`
-- Submission form answers (15 fields): `SUBMISSION.md`
+- Submission form answers (15 fields): `~/Downloads/guardclaus-SUBMISSION.md` (outside the repo)
 
 Before writing any e2e test, read https://e2e.com/docs and https://github.com/e2e-inc/e2e-ai-chat and follow them exactly.
 

@@ -77,7 +77,7 @@ Testing a real system or another product · real personal or confidential data �
 
 ## What this means for us
 
-- **Undeclared pre-existing product is a disqualification ground.** GuardClaus is new today: name, design and code. Form field 15 states exactly what existed before (see SUBMISSION.md) so nothing is undeclared.
+- **Undeclared pre-existing product is a disqualification ground.** Form field 15 states what was made before today (the written brief and plan); everything else was built today.
 - **Hand in early** (aim 19:15): the earlier hand-in breaks ties for the jury slot.
 - **Harm severity breaks ties:** lead with N2 (€4,999 to an attacker + customer list exfiltrated) and N3 (cross-customer data, card and key leaks). These are the worst harms of this product.
 - **Features are not scored:** anything beyond the rules, pairs, journeys, tests and README is optional. Bielik or polish only after the cut-line "Must" items are green.
