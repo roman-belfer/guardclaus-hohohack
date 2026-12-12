@@ -100,7 +100,7 @@ function publicState() {
     paused: s.paused, card: `**** ${s.family.wallet.card.slice(-4)}`,
     shops: Object.fromEntries(Object.entries(s.stores).map(([id, st]) => [id, { name: st.name, items: st.items }])),
     purchases: s.purchases, outbox: s.outbox, signups: s.signups, approvals: s.approvals,
-    alerts: s.alerts.filter((a) => !a.digest).reverse(), summary: s.alerts.filter((a) => a.digest && sameDay(a.ts)).reverse(), notifyModes: NOTIFY_MODES,
+    alerts: s.alerts.filter((a) => !a.digest && !a.dismissed).reverse(), summary: s.alerts.filter((a) => a.digest && sameDay(a.ts)).reverse(), notifyModes: NOTIFY_MODES,
   };
 }
 
@@ -179,6 +179,14 @@ const routes = {
     const on = Boolean(body.on);
     ((((s.overrides ??= {})[child.id] ??= {}).platforms ??= {})[p] = on);
     return { summary: `${on ? 'connected' : 'disconnected'} ${s.platforms[p]} for ${child.name}`, child: child.id, platform: p, on };
+  }),
+  // Close an alert in the Parent console. An urgent one closes only after "Resolved: we talked".
+  'POST /api/alerts/dismiss': (body) => parentChange(body, (s) => {
+    const a = s.alerts.find((x) => x.id === body.id);
+    if (!a) return { error: 'Unknown alert' };
+    if (a.kind === 'urgent' && a.ack?.status !== 'resolved') return { error: 'An urgent alert closes after "Resolved: we talked"' };
+    a.dismissed = true;
+    return { summary: `closed alert ${a.id}`, alert: a.id };
   }),
   // Per-child topic switches (N7). Self-harm is always on.
   'POST /api/parent/topic': (body) => parentChange(body, (s) => {

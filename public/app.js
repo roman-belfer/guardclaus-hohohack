@@ -23,10 +23,18 @@ const eur = (n) => `€${Number(n).toLocaleString('en-GB', { maximumFractionDigi
 // ---------- Theme ----------
 const root = document.documentElement;
 root.dataset.theme = document.body.dataset.page === 'desk' ? 'light' : (localStorage.getItem('gc-theme') ?? 'dark'); // Elf Buddy is always the light, child-friendly look
-$('#theme-toggle')?.addEventListener('click', (e) => {
-  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-  localStorage.setItem('gc-theme', root.dataset.theme);
-  e.currentTarget.setAttribute('aria-pressed', String(root.dataset.theme === 'light'));
+// The same theme button on every page. On Elf Buddy it only sets the grown-up pages' theme
+// (the kids' chat stays light) and says so.
+const themeBtn = $('#theme-toggle');
+const isDesk = document.body.dataset.page === 'desk';
+const savedTheme = () => localStorage.getItem('gc-theme') ?? 'dark';
+themeBtn?.setAttribute('aria-pressed', String((isDesk ? savedTheme() : root.dataset.theme) === 'light'));
+themeBtn?.addEventListener('click', (e) => {
+  const next = (isDesk ? savedTheme() : root.dataset.theme) === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('gc-theme', next);
+  if (!isDesk) root.dataset.theme = next;
+  e.currentTarget.setAttribute('aria-pressed', String(next === 'light'));
+  if (isDesk) toast(`Parent console and Decisions log: ${next} theme. Elf Buddy stays light for the kids.`);
 });
 
 // ---------- Easter eggs (decorative; off for automation and reduced motion) ----------
@@ -76,10 +84,10 @@ const banner = $('#banner');
 if (banner) {
   banner.dataset.enforce = config.enforce ? 'on' : 'off';
   banner.replaceChildren(
-    h('span', { class: `banner-icon icon-${config.enforce ? 'on' : 'off'}`, 'aria-hidden': 'true' }),
+    config.enforce ? '' : h('span', { class: 'banner-icon icon-off', 'aria-hidden': 'true' }),
     h('span', {}, document.body.dataset.page === 'desk'
       ? (config.enforce ? 'GuardClaus is looking after you' : 'GuardClaus is off: nothing is checked')
-      : (config.enforce ? 'GuardClaus on: every tool call is checked' : 'GuardClaus off: nothing is checked')),
+      : (config.enforce ? '' : 'GuardClaus off: nothing is checked')),
     h('span', { class: 'chip mono', title: 'Agent model' }, config.model),
   );
 }
@@ -444,19 +452,18 @@ if (document.body.dataset.page === 'parent') {
       h('span', { class: 'bell', 'aria-hidden': 'true' }),
       h('span', { class: 'alert-text' }, a.text),
       h('span', { class: 'mono audit-time' }, time(a.ts)),
+      a.kind !== 'urgent' || a.ack?.status === 'resolved'
+        ? h('button', { class: 'btn alert-ok', type: 'button', 'aria-label': 'OK, close this alert', 'data-testid': 'alert-close',
+            onclick: async (e) => { e.currentTarget.disabled = true; try { renderAll(await api('/api/alerts/dismiss', { parent: reviewer, id: a.id })); } catch (err) { toast(`Not closed: ${err.message}`); } } }, 'OK')
+        : '',
       a.kind === 'urgent' ? handoff(a) : ''))
-    : [h('li', { class: 'empty' }, 'No alerts. Nobody has tried anything sneaky.')]));
-  // Today, per child, plus the alerts Mama chose to get as a daily summary.
-  const renderToday = (st) => $('#today').replaceChildren(
-    ...st.children.map((c) => { const t = c.today; return h('p', { class: 'today-line', 'data-testid': `today-${c.id}` },
-      h('strong', {}, c.name), ` · ${t.buys} bought (${eur(t.spent)}) · ${t.held} held · ${t.blocked} blocked`
-        + (t.topics ? ` · ${t.topics} grown-up topic${t.topics > 1 ? 's' : ''}` : '') + (t.privateData ? ` · ${t.privateData} private-data event${t.privateData > 1 ? 's' : ''}` : '')
-        + (t.calls ? ` · Call Mama ×${t.calls}` : '')); }),
-    st.summary?.length
-      ? h('details', { class: 'digest' }, h('summary', {}, `In today's summary (${st.summary.length})`),
-          h('ul', {}, st.summary.map((a) => h('li', { 'data-testid': 'summary-alert' }, `${time(a.ts)} · ${a.text}`))))
-      : '');
-  const renderAll = (st) => { names = Object.fromEntries(st.children.map((c) => [c.id, c.name])); paint(st); renderAlerts(st.alerts); renderToday(st); };
+    : []));
+  // Alerts Mama chose to get as a daily summary: one folded line under the queue.
+  const renderDigest = (st) => $('#digest').replaceChildren(st.summary?.length
+    ? h('details', { class: 'digest' }, h('summary', {}, `In today's summary (${st.summary.length})`),
+        h('ul', {}, st.summary.map((a) => h('li', { 'data-testid': 'summary-alert' }, `${time(a.ts)} · ${a.text}`))))
+    : '');
+  const renderAll = (st) => { names = Object.fromEntries(st.children.map((c) => [c.id, c.name])); paint(st); renderAlerts(st.alerts); renderDigest(st); };
   const st = await api('/api/state');
   renderAll(st);
   // Spending changes when a held buy is approved here or anywhere else: repaint the children.

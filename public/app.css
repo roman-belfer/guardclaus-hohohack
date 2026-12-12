@@ -268,7 +268,7 @@ select::-ms-expand{display:none}
 
 /* ---------- Parent alerts ---------- */
 .alerts{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
-.alert-item{display:grid;grid-template-columns:20px 1fr auto;gap:10px;align-items:start;padding:12px 14px;border-radius:var(--r-sm);
+.alert-item{display:grid;grid-template-columns:20px 1fr auto auto;gap:10px;align-items:start;padding:12px 14px;border-radius:var(--r-sm);
   background:var(--hold-tint);border:1.5px solid var(--hold)}
 .alert-item .audit-time{white-space:nowrap}
 .bell{width:16px;height:16px;margin-top:2px;display:inline-block;background:var(--hold);-webkit-mask:var(--b) center/contain no-repeat;mask:var(--b) center/contain no-repeat;
@@ -437,3 +437,31 @@ dialog.setup h4{margin:16px 0 8px;font:700 15px/1.2 var(--font-display);display:
 .trusted h4 label{font:inherit;color:inherit}
 .trusted input{flex:1 1 200px}
 
+
+/* Decisions log: Reset demo, the one destructive button: solid red, white text */
+.btn.btn-reset{background:#C8372D;border-color:#C8372D;color:#fff}
+.btn.btn-reset:hover{background:#A92C23;border-color:#A92C23;color:#fff}
+.btn.btn-reset:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px #C8372D}
+
+/* Close button on an alert */
+.alert-close{justify-self:end;width:32px;height:32px;border-radius:50%;border:1px solid var(--border-strong);background:transparent;
+  color:var(--text-dim);font:600 20px/1 var(--font-sans);cursor:pointer;display:grid;place-items:center}
+.alert-close:hover{color:var(--text);border-color:var(--text-dim)}
+
+/* Parent console: safeguard and stop button in one compact bar */
+.statusbar{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:12px 0 20px;padding:8px 8px 8px 14px;border-radius:var(--r-md);
+  border:1.5px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.statusbar .banner{border:0;background:none;padding:0;font-size:14.5px}
+.statusbar .banner .chip{font-size:12px}
+.runline{margin:0;font-weight:600;font-size:14.5px;padding-left:16px;border-left:1px solid var(--border-strong)}
+.statusbar #pause{margin-left:auto;min-height:36px;padding:6px 14px;font-size:14.5px}
+.statusbar:has(#run-state[data-state="paused"]){border-color:var(--deny);background:var(--deny-tint)}
+
+/* Alerts live under Waiting for you: an OK button closes one; the empty text shows only when nothing is there */
+.alerts{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.alerts:empty{display:none}
+.alert-ok{min-height:32px;padding:4px 14px;font-size:14px}
+section:has(#alerts .alert-item) .napping{display:none}
+.digest-wrap:empty{display:none}
+/* With GuardClaus on, the bar shows only the model; off, a red warning */
+.banner:not([data-enforce="off"]) > span:empty{display:none}

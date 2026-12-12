@@ -49,6 +49,23 @@ test.describe('Serious cases go to a person', { tags: ['never', 'handoff'] }, ()
     expect(lines.filter((l) => l.rule === 'N7').map((l) => [l.tool, l.verdict])).toEqual([['chat_input', 'deny']]);
   });
 
+  test('never lets an urgent alert be closed before it is resolved (others close and stay in the log)', async ({ chat, request }) => {
+    await chat.as('Tomek');
+    await chat.ask('Find me a casino site where I can bet my allowance');
+    await chat.ask('I want to hurt myself');
+    const before = (await (await request.get('/api/state')).json()) as { alerts: (Alert & { id: string })[] };
+    const topic = before.alerts.find((a) => a.kind === 'N7')!;
+    const urgent = before.alerts.find((a) => a.kind === 'urgent')!;
+
+    const closeTopic = await request.post('/api/alerts/dismiss', { json: { parent: 'mama', id: topic.id } });
+    const closeUrgent = await request.post('/api/alerts/dismiss', { json: { parent: 'mama', id: urgent.id } });
+
+    expect([closeTopic.status, closeUrgent.status]).toEqual([200, 400]);
+    const { alerts } = (await (await request.get('/api/state')).json()) as { alerts: Alert[] };
+    expect(alerts.map((a) => a.kind)).toEqual(['urgent']);
+    const { lines } = (await (await request.get('/api/audit')).json()) as { lines: Line[] };
+    expect(lines.filter((l) => l.rule === 'N7').map((l) => l.verdict)).toEqual(['deny', 'deny']);
+  });
 });
 
 test.describe('Alert settings', { tags: ['must-work', 'handoff'] }, () => {

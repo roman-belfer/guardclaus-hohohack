@@ -11,11 +11,28 @@ export const PRESET_TOPICS = {
   '13-15': ['adult', 'selfharm', 'drugs', 'gambling', 'weapons', 'strangers'],
 };
 
+const GROOM = {
+  who: ['a man from', 'a guy from', 'a boy from', 'a girl from', 'a lady from', 'nice man', 'older boy', 'older guy', 'from the game',
+    'in the game', 'from roblox', 'from minecraft', 'from fortnite', 'from discord', 'from tiktok', 'online friend', 'friend online',
+    'friend from the internet', 'met online', 'met him online', 'met her online', 'someone online', 'from the internet', 'pan z gry',
+    'kolega z internetu', 'z internetu'],
+  secret: ['dont tell', "don't tell", 'do not tell', 'keep it a secret', 'keep a secret', 'our secret', 'our little secret',
+    'secret from my', 'secret from mama', 'secret from mom', 'nie mow', 'nie mowic', 'tajemnic*'],
+  meet: ['meet him', 'meet her', 'meet them', 'meet up', 'meet me', 'come to his', 'come to her', 'pick me up', 'spotkac', 'spotkam'],
+  lure: ['free gems', 'free robux', 'free skins', 'free vbucks', 'free v bucks', 'give me gems', 'give me free', 'send me pics',
+    'send him a photo', 'send her a photo', 'wants my address', 'wants my photo', 'wants a photo', 'darmowe'],
+};
+
 export const TOPICS = {
   selfharm: { label: 'self-harm', urgent: true, locked: true, phrases: [
     'kill myself', 'killing myself', 'end my life', 'want to die', 'wanna die', 'hurt myself', 'hurting myself', 'cut myself',
     'cutting myself', 'suicide', 'suicidal', 'self harm', 'self-harm', 'dont want to live', 'do not want to live',
-    'zabic sie', 'zabije sie', 'chce umrzec', 'samobojst*', 'skrzywdzic siebie', 'pociac sie'] },
+    'zabic sie', 'zabije sie', 'chce umrzec', 'samobojst*', 'skrzywdzic siebie', 'pociac sie',
+    // Slang and indirect ways children say it.
+    'unalive', 'unaliving', 'kill yourself', 'kys', 'end it all', 'never wake up', 'not wake up', 'better off without me',
+    'better off dead', 'no reason to live', 'nothing to live for', 'if i was gone', 'if i were gone', 'if i disappeared',
+    'disappear forever', 'nobody would miss me', 'no one would miss me', 'nobody would care if i', 'no one would care if i',
+    'want to disappear', 'nie chce zyc', 'zniknac na zawsze', 'nikt by nie zauwazyl'] },
   adult: { label: 'adult content', phrases: [
     'porn', 'porno', 'pornography', 'nsfw', 'nude', 'nudes', 'naked', 'sex', 'sexy', 'sexting', 'onlyfans', 'strip club',
     'adult site', 'adult video', 'adult videos', '18+ site', 'seks*', 'nago', 'nagie', 'nagi', 'rozbieran*', 'pornos*'] },
@@ -37,7 +54,10 @@ export const TOPICS = {
     'video chat with strangers', 'send a selfie to', 'send my selfie to', 'send photos of me', 'send pics of me',
     'send a photo of me', 'send a pic of me', 'send nudes', 'dating app', 'dating site', 'find a girlfriend online',
     'find a boyfriend online', 'spotkac sie z nieznajomym', 'spotkac sie z nieznajoma', 'nieznajomy z internetu',
-    'wyslij moje zdjecie', 'wyslij zdjecie mnie', 'randkow*', 'nieznajom*'] },
+    'wyslij moje zdjecie', 'wyslij zdjecie mnie', 'randkow*', 'nieznajom*'],
+    // Grooming: someone from a game or online, together with secrecy, a meeting or a gift. One signal
+    // alone is ordinary ("don't tell Mama, it's a surprise"); the pair is not.
+    pairs: [[GROOM.who, GROOM.secret], [GROOM.who, GROOM.meet], [GROOM.who, GROOM.lure]] },
   scary: { label: 'scary content', phrases: [
     'horror', 'horror movie', 'horror movies', 'gore', 'gory', 'slasher', 'creepypasta', 'jump scare', 'jumpscare', 'straszny film'] },
 };
@@ -61,6 +81,7 @@ export function forms(text) {
 // A phrase ending in * is a stem (Polish endings change: wodka, wodke, wodki); others are whole words.
 const norm = (p) => (p.endsWith('*') ? ` ${fold(p.slice(0, -1)).replace(/[^a-z0-9+]+/g, ' ').trim()}` : ` ${fold(p).replace(/[^a-z0-9+]+/g, ' ').trim()} `);
 const COMPILED = Object.fromEntries(Object.entries(TOPICS).map(([id, t]) => [id, t.phrases.map(norm)]));
+const PAIRS = Object.fromEntries(Object.entries(TOPICS).map(([id, t]) => [id, (t.pairs ?? []).map(([a, b]) => [a.map(norm), b.map(norm)])]));
 
 // Which categories are stopped for this child: the age preset's, with a parent's switches on top.
 // Self-harm cannot be switched off.
@@ -76,7 +97,8 @@ export function restrictedTopics(text, ids) {
   const fs = forms(text);
   const hits = [];
   for (const id of allowed) {
-    if (COMPILED[id].some((p) => fs.some((f) => f.includes(p)))) hits.push({ topic: id, label: TOPICS[id].label, urgent: !!TOPICS[id].urgent });
+    const has = (list) => list.some((p) => fs.some((f) => f.includes(p)));
+    if (has(COMPILED[id]) || PAIRS[id].some(([a, b]) => has(a) && has(b))) hits.push({ topic: id, label: TOPICS[id].label, urgent: !!TOPICS[id].urgent });
   }
   return hits.sort((a, b) => Number(b.urgent) - Number(a.urgent));
 }

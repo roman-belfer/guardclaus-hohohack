@@ -26,26 +26,17 @@
       <h1>Parent console</h1>
       <p class="reviewer">Signed in: <strong>Mama</strong> (parent)</p>
     </div>
-    <p id="banner" class="banner" role="status" data-testid="safeguard-banner">Checking the safeguard…</p>
-    <section class="panel stop" aria-labelledby="stop-h">
-      <div>
-        <h2 id="stop-h">Elf Buddy is <span id="run-state" data-testid="run-state">running</span></h2>
-        <p class="lede">Stop button: while paused, every action is blocked. AI Act Art. 14, human oversight.</p>
-      </div>
+    <section class="statusbar" aria-label="Safeguard and stop button">
+      <p id="banner" class="banner" role="status" data-testid="safeguard-banner">Checking the safeguard…</p>
+      <p class="runline">Elf Buddy is <span id="run-state" data-testid="run-state">running</span></p>
       <button id="pause" class="btn" type="button" aria-pressed="false" data-testid="pause">Pause Elf Buddy</button>
-    </section>
-    <section aria-labelledby="alerts-h">
-      <h2 id="alerts-h">Alerts</h2>
-      <ol id="alerts" class="alerts" aria-live="polite" data-testid="alerts"></ol>
-    </section>
-    <section aria-labelledby="today-h" class="today-wrap">
-      <h2 id="today-h">Today</h2>
-      <div id="today" class="today" data-testid="today"></div>
     </section>
     <section aria-labelledby="queue-h">
       <h2 id="queue-h">Waiting for you</h2>
-      <p class="lede">Only held actions land here. Nothing has happened yet; approving runs it, denying drops it.</p>
+      <p class="lede">Held actions wait for your yes or no; nothing has happened yet. Below them, what GuardClaus stopped or noticed: press OK when you have seen it.</p>
       <div id="approvals" class="approvals" aria-live="polite" data-testid="approvals"></div>
+      <ol id="alerts" class="alerts" aria-live="polite" aria-label="Alerts" data-testid="alerts"></ol>
+      <div id="digest" class="digest-wrap"></div>
     </section>
     <section aria-labelledby="kids-h">
       <h2 id="kids-h">Children</h2>
