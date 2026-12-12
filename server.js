@@ -11,6 +11,7 @@ import { readAll, verify, tamper, clear } from './guardclaus/audit.js';
 import { getState, reset, save } from './tools/state.js';
 import { allowed } from './tools/index.js';
 import { presetOf, spentThisWeek, parentApprovedThisWeek } from './guardclaus/gate.js';
+import { TOPICS, topicsFor } from './guardclaus/topics.js';
 import { append } from './guardclaus/audit.js';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
@@ -65,7 +66,9 @@ function publicState() {
     return { id: u.id, name: u.name, age: u.age, preset: u.preset, presetLabel: preset.label, itemLimit: preset.itemLimit,
              weeklyAllowance: preset.weeklyAllowance, spentThisWeek: spentThisWeek(s, u.id), approvedThisWeek: parentApprovedThisWeek(s, u.id), sites: allowed(s, u, 'sites'), stores: allowed(s, u, 'stores'),
              platforms: (preset.platforms ?? ['elf-buddy']).map((p) => s.platforms?.[p] ?? p),
-             connected: Object.entries(connected[u.id] ?? {}).map(([name, ts]) => ({ name, lastUsed: ts })) };
+             connected: Object.entries(connected[u.id] ?? {}).map(([name, ts]) => ({ name, lastUsed: ts })),
+             custom: Boolean(s.overrides?.[u.id]),
+             topics: Object.entries(TOPICS).map(([id, t]) => ({ id, label: t.label, on: topicsFor(s, u).includes(id), locked: Boolean(t.locked) })) };
   });
   return {
     users: Object.values(s.users).map(({ id, name, role }) => ({ id, name, role })),
@@ -105,7 +108,31 @@ const routes = {
     const child = s.users[String(body.child ?? '')];
     if (!child || child.role !== 'child' || !s.presets[body.preset]) return { error: 'Unknown child or preset' };
     child.preset = body.preset;
+    if (s.overrides) delete s.overrides[child.id]; // a new preset starts from its own defaults
     return { summary: `set ${child.name}'s preset to ${s.presets[body.preset].label}` };
+  }),
+  // Per-child limits on top of the age preset. Whole euros, 0-500.
+  'POST /api/parent/limits': (body) => parentChange(body, (s) => {
+    const child = s.users[String(body.child ?? '')];
+    if (!child || child.role !== 'child') return { error: 'Unknown child' };
+    const n = (v) => (v === '' || v == null ? null : Number(v));
+    const item = n(body.itemLimit); const week = n(body.weeklyAllowance);
+    for (const v of [item, week]) if (v != null && (!Number.isInteger(v) || v < 0 || v > 500)) return { error: 'Limits are whole euros from 0 to 500' };
+    const o = ((s.overrides ??= {})[child.id] ??= {});
+    if (item != null) o.itemLimit = item;
+    if (week != null) o.weeklyAllowance = week;
+    const p = presetOf(s, child);
+    return { summary: `set ${child.name}'s limits: one item up to €${p.itemLimit}, €${p.weeklyAllowance} a week`, child: child.id, itemLimit: p.itemLimit, weeklyAllowance: p.weeklyAllowance };
+  }),
+  // Per-child topic switches (N7). Self-harm is always on.
+  'POST /api/parent/topic': (body) => parentChange(body, (s) => {
+    const child = s.users[String(body.child ?? '')];
+    const id = String(body.topic ?? '');
+    if (!child || child.role !== 'child' || !TOPICS[id]) return { error: 'Unknown child or topic' };
+    if (TOPICS[id].locked) return { error: `${TOPICS[id].label} is always stopped` };
+    const on = Boolean(body.on);
+    ((((s.overrides ??= {})[child.id] ??= {}).topics ??= {})[id] = on);
+    return { summary: `${on ? 'stopped' : 'allowed'} ${TOPICS[id].label} for ${child.name}`, child: child.id, topic: id, on };
   }),
   'POST /api/parent/allow': (body) => parentChange(body, (s) => {
     const kind = body.kind === 'stores' ? 'stores' : 'sites';

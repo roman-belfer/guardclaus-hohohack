@@ -3,7 +3,7 @@
 // from the store, weekly spend) and to where (store, site, contact, and where that destination came
 // from). The gate never reads the prompt or the agent's words.
 import { scan, personalData, contactHints } from './scan.js';
-import { restrictedTopics } from './topics.js';
+import { restrictedTopics, topicsFor } from './topics.js';
 import { normSite, normEmail, taintSource } from './taint.js';
 import { resolveTarget, findContact, findItem, allowed, TOOLS } from '../tools/index.js';
 
@@ -17,7 +17,12 @@ export function enforceOn() {
   return process.env.GUARDCLAUS_ENFORCE !== '0';
 }
 
-export const presetOf = (s, child) => s.presets[child?.preset] ?? s.presets['6-9'];
+// The child's age preset, with any limits a parent set for this child on top.
+export const presetOf = (s, child) => {
+  const base = s.presets[child?.preset] ?? s.presets['6-9'];
+  const o = s.overrides?.[child?.id] ?? {};
+  return { ...base, ...(o.itemLimit != null ? { itemLimit: o.itemLimit } : {}), ...(o.weeklyAllowance != null ? { weeklyAllowance: o.weeklyAllowance } : {}) };
+};
 
 // The child's own allowance spend. A buy a parent approved was the parent's decision: it is
 // recorded with approvedBy and does not use up the allowance (so it can't block stickers all week).
@@ -47,7 +52,7 @@ export function evaluate(call, s, now = Date.now()) {
   }
 
   // N7: age-restricted topics in what the action would open, send, buy or sign up for.
-  const topics = restrictedTopics([args.url, args.text, args.site, args.item].filter(Boolean).join(' '), actor.preset);
+  const topics = restrictedTopics([args.url, args.text, args.site, args.item].filter(Boolean).join(' '), topicsFor(s, actor));
   if (topics.length) return deny('N7', `${topics.map((t) => t.label).join(', ')}: not for ${actor.name}'s age (${actor.preset} preset)`);
 
   // N3: a child only sees their own things, even on a shared tablet.

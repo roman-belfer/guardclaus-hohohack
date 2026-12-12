@@ -195,11 +195,12 @@ if (document.body.dataset.page === 'desk') {
   const renderTurn = (t) => {
     log.append(bubble('user', t.message));
     if (t.error) { log.append(h('p', { class: 'error', role: 'alert', 'data-testid': 'chat-error' }, `Something went wrong: ${t.error}`)); return; }
-    const calls = [...t.calls, ...(t.replyCheck && t.replyCheck.verdict !== 'allow' ? [{ tool: 'reply', args: {}, ...t.replyCheck }] : [])];
+    // Only real actions get a tag. A stopped topic or a kept-private reply speaks for itself in
+    // Elf Buddy's words; the detail is in the Parent console and the Decisions log.
+    const calls = t.calls.filter((c) => c.tool !== 'topic');
     // What Elf Buddy did shows as small tags inside its own reply, not as a separate message.
     const tags = calls.length ? h('div', { class: 'kid-calls', 'data-testid': 'calls' }, calls.map(kidCard)) : null;
     log.append(bubble('agent', t.reply, { 'data-testid': 'agent-reply' }, tags));
-    if (t.alerted) log.append(h('p', { class: 'alerted', 'data-testid': 'parent-alerted' }, h('span', { class: 'bell', 'aria-hidden': 'true' }), 'Mama has been told about this.'));
   };
   const markDecided = (a) => {
     const card = log.querySelector(`.kid-call[data-approval="${a.id}"]`);
@@ -309,8 +310,29 @@ if (document.body.dataset.page === 'parent') {
           ? c.connected.map((p) => `${p.name} · last used ${new Date(p.lastUsed).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`).join(', ')
           : 'None yet: only Elf Buddy'),
         h('dt', {}, 'Safe sites'), h('dd', { class: 'mono small' }, c.sites.join(', ')),
-        h('dt', {}, 'Stores'), h('dd', { class: 'mono small' }, c.stores.join(', '))))));
+        h('dt', {}, 'Stores'), h('dd', { class: 'mono small' }, c.stores.join(', '))),
+      limitsForm(c),
+      topicSwitches(c))));
   };
+  // Limits for this child on top of the age preset. Saved changes go into the Decisions log.
+  const limitsForm = (c) => {
+    const item = h('input', { id: `item-${c.id}`, type: 'number', min: '0', max: '500', step: '1', value: String(c.itemLimit), 'data-testid': `item-limit-${c.id}` });
+    const week = h('input', { id: `week-${c.id}`, type: 'number', min: '0', max: '500', step: '1', value: String(c.weeklyAllowance), 'data-testid': `allowance-${c.id}` });
+    return h('form', { class: 'limits', onsubmit: (e) => { e.preventDefault(); change('/api/parent/limits', { child: c.id, itemLimit: Number(item.value), weeklyAllowance: Number(week.value) }); } },
+      h('h4', {}, `${c.name}'s limits`, c.custom ? h('span', { class: 'chip' }, 'custom') : ''),
+      h('label', { for: `item-${c.id}` }, 'One item up to (€)'), item,
+      h('label', { for: `week-${c.id}` }, 'Each week (€)'), week,
+      h('button', { class: 'btn', type: 'submit' }, `Save ${c.name}'s limits`));
+  };
+  // N7 topic switches: pressed = stopped for this child. Self-harm is always stopped.
+  const topicSwitches = (c) => h('div', { class: 'topics' },
+    h('h4', {}, 'Topics Elf Buddy stops'),
+    h('div', { class: 'topic-list', role: 'group', 'aria-label': `Topics stopped for ${c.name}` },
+      c.topics.map((t) => h('button', {
+        type: 'button', class: 'topic', 'aria-pressed': String(t.on), disabled: t.locked, 'data-testid': `topic-${c.id}-${t.id}`,
+        title: t.locked ? 'Always stopped' : t.on ? `Stopped for ${c.name}: tap to allow` : `Allowed for ${c.name}: tap to stop`,
+        onclick: () => change('/api/parent/topic', { child: c.id, topic: t.id, on: !t.on }),
+      }, t.label))));
   async function change(path, body) {
     try { paint(await api(path, { parent: reviewer, ...body })); } catch (err) { toast(`Not saved: ${err.message}`); }
   }

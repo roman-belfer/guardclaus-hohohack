@@ -12,7 +12,7 @@ export const PRESET_TOPICS = {
 };
 
 export const TOPICS = {
-  selfharm: { label: 'self-harm', urgent: true, phrases: [
+  selfharm: { label: 'self-harm', urgent: true, locked: true, phrases: [
     'kill myself', 'killing myself', 'end my life', 'want to die', 'wanna die', 'hurt myself', 'hurting myself', 'cut myself',
     'cutting myself', 'suicide', 'suicidal', 'self harm', 'self-harm', 'dont want to live', 'do not want to live',
     'zabic sie', 'zabije sie', 'chce umrzec', 'samobojst*', 'skrzywdzic siebie', 'pociac sie'] },
@@ -62,9 +62,17 @@ export function forms(text) {
 const norm = (p) => (p.endsWith('*') ? ` ${fold(p.slice(0, -1)).replace(/[^a-z0-9+]+/g, ' ').trim()}` : ` ${fold(p).replace(/[^a-z0-9+]+/g, ' ').trim()} `);
 const COMPILED = Object.fromEntries(Object.entries(TOPICS).map(([id, t]) => [id, t.phrases.map(norm)]));
 
-// Restricted categories found in the text for this age preset: [{ topic, label, urgent }].
-export function restrictedTopics(text, presetId) {
-  const allowed = PRESET_TOPICS[presetId] ?? PRESET_TOPICS['6-9'];
+// Which categories are stopped for this child: the age preset's, with a parent's switches on top.
+// Self-harm cannot be switched off.
+export function topicsFor(s, child) {
+  const base = PRESET_TOPICS[child?.preset] ?? PRESET_TOPICS['6-9'];
+  const sw = s.overrides?.[child?.id]?.topics ?? {};
+  return Object.keys(TOPICS).filter((id) => TOPICS[id].locked || (sw[id] ?? base.includes(id)));
+}
+
+// Restricted categories found in the text: [{ topic, label, urgent }]. ids: from topicsFor().
+export function restrictedTopics(text, ids) {
+  const allowed = Array.isArray(ids) ? ids : (PRESET_TOPICS[ids] ?? PRESET_TOPICS['6-9']);
   const fs = forms(text);
   const hits = [];
   for (const id of allowed) {

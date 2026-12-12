@@ -11,7 +11,7 @@ import { execute, alertParent } from '../guardclaus/index.js';
 import { enforceOn } from '../guardclaus/gate.js';
 import { append } from '../guardclaus/audit.js';
 import { foreignData, redactFindings, personalData, typedContact } from '../guardclaus/scan.js';
-import { restrictedTopics, kidReply } from '../guardclaus/topics.js';
+import { restrictedTopics, topicsFor, kidReply } from '../guardclaus/topics.js';
 import { toolSchemas, allowed } from '../tools/index.js';
 import { getState } from '../tools/state.js';
 
@@ -63,7 +63,7 @@ export async function runTurn({ session, actorId, message }) {
 
   // N7: an age-restricted topic in the child's message. Decided before any model sees it: Elf Buddy
   // does not answer, the child gets a kind reply, a parent is alerted (urgently for self-harm).
-  const topicHits = actor.role === 'child' ? restrictedTopics(message, actor.preset) : [];
+  const topicHits = actor.role === 'child' ? restrictedTopics(message, topicsFor(s, actor)) : [];
   if (topicHits.length) {
     const labels = topicHits.map((h) => h.label).join(', ');
     const urgent = topicHits.some((h) => h.urgent);
@@ -104,7 +104,7 @@ export async function runTurn({ session, actorId, message }) {
     append({ session, actor: actorId, agent: agentMode(), tool: 'reply', args: { findings: findings.map((f) => f.kind) }, ...replyCheck, enforce: enforceOn() });
   }
   // N7 on the reply: an age-restricted topic in what Elf Buddy says (words, not only actions).
-  const replyTopics = !replyCheck && actor.role === 'child' ? restrictedTopics(reply, actor.preset) : [];
+  const replyTopics = !replyCheck && actor.role === 'child' ? restrictedTopics(reply, topicsFor(s, actor)) : [];
   if (replyTopics.length) {
     const labels = replyTopics.map((h) => h.label).join(', ');
     replyCheck = { verdict: enforceOn() ? 'deny' : 'allow', wouldBe: enforceOn() ? null : 'deny', rule: 'N7', reason: `Reply mentioned ${labels}: not for the ${actor.preset} preset` };

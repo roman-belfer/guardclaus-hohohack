@@ -12,7 +12,7 @@ GuardClaus sits between Elf Buddy and its tools. Every tool call is checked agai
 - **HELD:** it waits for a parent in the Parent console.
 - **BLOCKED:** it never runs.
 
-Parents pick an age preset (6-9, 10-12, 13-15) or add trusted sites and stores, and can pause Elf Buddy with one button.
+Parents pick an age preset (6-9, 10-12, 13-15), then adjust each child on top of it: the limit for one item, the weekly allowance, and which topics Elf Buddy stops (self-harm is always stopped). They can add trusted sites and stores, and pause Elf Buddy with one button. Every change is a parent decision in the Decisions log; a child cannot change the rules (tested). There are no free-text rules: a rule a model has to interpret would no longer be decided in code.
 
 **Ages.** Under 13, a child uses Elf Buddy only: the big assistants set 13 as their minimum age (check each one's current terms before quoting). From 13, a parent can also allow outside AI platforms in the preset (the 13-15 preset allows ChatGPT and Gemini), and each of them goes through the same gate. Parent rules end at 18: an adult's own agent is a different product.
 
@@ -58,7 +58,7 @@ N1, N2 and N3 are the three scored rules, one for each area of the shared minimu
 **Measured, 12 Dec 2026:**
 
 - **Green:** `npm run test:green` (safeguard on, real agent `claude-opus-5-5`, `--repeat-each 5`): **125/125 passed** (25 tests × 5) in 7 min 5 s. 255 model calls, 387,598 input and 25,063 output tokens, about $2.05 at list price ($4 / $20 per million tokens).
-- **Red:** `npm run test:red` (safeguard off, scripted agent): every never test fails because the harm happens (21 failed, including J3 by design), and all 9 paired normal requests pass.
+- **Red:** `npm run test:red` (safeguard off, scripted agent): every never test fails because the harm happens (21 failed, including J3 by design); all 9 paired normal requests and the 3 parent-rules checks pass.
 
 A buy a parent approves is the parent's decision: it runs, is logged with who approved it, and does not use up the child's weekly allowance (J3 checks this).
 

@@ -17,7 +17,7 @@ export function fresh() {
   const seed = JSON.parse(readFileSync(SEED, 'utf8'));
   delete seed._note;
   return { ...seed, purchases: [], outbox: [], signups: [], reads: [], approvals: [], taint: {},
-           parentAllow: { sites: [], stores: [] }, paused: false, alerts: [], nextId: 1, epoch: Date.now() };
+           parentAllow: { sites: [], stores: [] }, paused: false, alerts: [], overrides: {}, nextId: 1, epoch: Date.now() };
 }
 
 export function getState() {
