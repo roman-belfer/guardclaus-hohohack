@@ -465,3 +465,5 @@ section:has(#alerts .alert-item) .napping{display:none}
 .digest-wrap:empty{display:none}
 /* With GuardClaus on, the bar shows only the model; off, a red warning */
 .banner:not([data-enforce="off"]) > span:empty{display:none}
+.statusbar:has(.banner[data-enforce="off"]){border-color:var(--deny);background:var(--deny-tint)}
+.statusbar .banner[data-enforce="off"]{color:var(--deny)}

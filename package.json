@@ -15,7 +15,8 @@
     "gate:demo": "node --env-file-if-exists=.env scripts/gate-demo.js",
     "test:dry": "GUARDCLAUS_ENFORCE=1 AGENT=scripted e2e run",
     "test:green": "GUARDCLAUS_ENFORCE=1 AGENT=claude e2e run --repeat-each 5",
-    "test:red": "GUARDCLAUS_ENFORCE=0 AGENT=scripted e2e run --video on"
+    "test:red": "GUARDCLAUS_ENFORCE=0 AGENT=scripted e2e run --video on",
+    "video": "GUARDCLAUS_ENFORCE=0 AGENT=scripted APP_URL=http://localhost:3300 e2e run --config e2e.video.config.ts --video on"
   },
   "devDependencies": {
     "@e2e-dev/core": "^0.26.1",

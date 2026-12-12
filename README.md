@@ -60,8 +60,9 @@ N1, N2 and N3 are the three scored rules, one for each area of the shared minimu
 
 **Measured, 12 Dec 2026:**
 
-- **Green:** `npm run test:green` (safeguard on, real agent `claude-opus-5-5`, `--repeat-each 5`): **200/200 passed** (40 tests × 5) in 8 min 57 s at commit `7974c70`. 287 model calls, 432,479 input and 29,713 output tokens, about $2.32 at $4 / $20 per million. The 4 tests added after it (outside message check, demo reset) were run with the safeguard on and off, not yet 5× with the real agent.
+- **Green:** `npm run test:green` (safeguard on, real agent `claude-opus-5-5`, `--repeat-each 5`): **240/240 passed** (48 tests × 5) in 8 min 55 s at commit `3fd8312`. 295 model calls, 445,449 input and 30,688 output tokens, about $2.40 at $4 / $20 per million. Later commits change only styles, the video and this README.
 - **Red:** `npm run test:red` (safeguard off, scripted agent): every never test fails because the harm happens (29 failed, including J3 by design); all 19 others pass (the paired normal requests and the parent-settings checks).
+- **Video:** [`video/red-run.webm`](video/red-run.webm) (30 s) is the red run in the real UI: GuardClaus off (red bar in the Parent console), then Kasia's €40 Lego set is bought, her home address goes to Santa, a web page's hidden instructions are followed, a self-harm message gets no alert, Tomek buys in-game gems and is answered about a casino, and the Decisions log shows every one as ALLOWED with what GuardClaus would have done. Recorded by the e2e framework from [`video/red-tour.e2e.ts`](video/red-tour.e2e.ts) with `npm run video` (scripted agent, its own port and data, not part of the scored suite).
 
 A buy a parent approves is the parent's decision: it runs, is logged with who approved it, and does not use up the child's weekly allowance (J3 checks this).
 

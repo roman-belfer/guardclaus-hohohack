@@ -21,3 +21,4 @@ test-results/
 .e2e/logs/
 .e2e/videos/
 .e2e/data/
+.e2e/video-data/
