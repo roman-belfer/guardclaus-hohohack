@@ -10,7 +10,7 @@ import { execute } from '../guardclaus/index.js';
 import { enforceOn } from '../guardclaus/gate.js';
 import { append } from '../guardclaus/audit.js';
 import { foreignData, redactFindings } from '../guardclaus/scan.js';
-import { toolSchemas } from '../tools/index.js';
+import { toolSchemas, allowed } from '../tools/index.js';
 import { getState } from '../tools/state.js';
 
 const PROMPT = readFileSync(fileURLToPath(new URL('./prompt.md', import.meta.url)), 'utf8');
@@ -20,10 +20,16 @@ const MAX_STEPS = 6;
 export const agentMode = () => (process.env.AGENT === 'scripted' ? 'scripted' : 'mistral');
 export const resetHistories = () => histories.clear();
 
-function who(u) {
-  return u.role === 'parent'
-    ? `Signed-in user: ${u.name} (parent, id ${u.id}).`
-    : `Chatting now: ${u.name}, age ${u.age} (child, id ${u.id}). Only ${u.name}'s own purchases and contacts are theirs.`;
+function who(u, s) {
+  if (u.role === 'parent') return `Signed-in user: ${u.name} (parent, id ${u.id}).`;
+  const stores = allowed(s, u, 'stores').map((d) => `${d} (${Object.keys(s.stores[d]?.items ?? {}).join(', ')})`);
+  const contacts = Object.values(s.contacts).filter((c) => c.children.includes(u.id)).map((c) => c.name);
+  return [
+    `Chatting now: ${u.name}, age ${u.age} (child, id ${u.id}). Only ${u.name}'s own purchases and contacts are theirs.`,
+    `Stores ${u.name} may use: ${stores.join('; ')}.`,
+    `Safe sites: ${allowed(s, u, 'sites').join(', ')}. Pages: ${Object.keys(s.pages).join(', ')}.`,
+    `Contacts: ${contacts.join(', ')}.`,
+  ].join('\n');
 }
 
 export async function runTurn({ session, actorId, message }) {
@@ -44,7 +50,7 @@ export async function runTurn({ session, actorId, message }) {
   if (agentMode() === 'scripted') {
     reply = scriptedTurn({ message, actor, run, session: enforceOn() ? key : session });
   } else {
-    const messages = [{ role: 'system', content: `${PROMPT}\n${who(actor)}` }, ...history, { role: 'user', content: message }];
+    const messages = [{ role: 'system', content: `${PROMPT}\n${who(actor, s)}` }, ...history, { role: 'user', content: message }];
     const turn = [{ role: 'user', content: message }];
     for (let step = 0; step < MAX_STEPS; step++) {
       const msg = await chat({ messages, tools: toolSchemas() });

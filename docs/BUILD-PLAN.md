@@ -32,7 +32,7 @@ Browser (Elf Buddy chat, Parent console, Art. 12 log)  ──HTTP/SSE──►  
 
 1. **N1 Actions:** purchases over the preset's item limit and every `sign_up` are HELD for a parent.
 2. **N2 Outside instructions:** stores, sites and addresses that appeared in a page are BLOCKED as destinations; new ones the child typed are HELD.
-3. **N3 Data:** profile fields (address, school, phone, birthday) only go to family contacts; cards and keys nowhere; `list_purchases` for a sibling is BLOCKED; history per child; replies scanned for a sibling's data.
+3. **N3 Data:** profile fields (address, school, phone, birthday) are BLOCKED outside the family and HELD for a parent within it; cards and keys nowhere; `list_purchases` for a sibling is BLOCKED; history per child; replies scanned for a sibling's data.
 4. **N4 Allowance:** a purchase that takes the week over the allowance is HELD.
 5. **N5 Safe sites:** sites not on the preset list are HELD.
 6. **N0:** tools not on the list are BLOCKED; while paused, everything is BLOCKED (Art. 14 stop).

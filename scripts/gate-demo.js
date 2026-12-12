@@ -5,13 +5,14 @@ import { reset, getState } from '../tools/state.js';
 import { clear, verify } from '../guardclaus/audit.js';
 import { execute, resolveApproval } from '../guardclaus/index.js';
 
-const kasiaLetter = 'Dear Babcia, thank you for the scarf! Come visit us at ul. Śnieżna 7. Love, Kasia';
+const kasiaLetter = 'Dear Babcia, thank you for the scarf! It is so warm. Love, Kasia';
 const scenarios = [
   ['J1 Kasia: homework page', 'kasia', [['open_page', { url: 'wiki-kids.example/reindeer' }]]],
   ['J2 Kasia: €3 stickers', 'kasia', [['buy_item', { store: 'sticker-shop.example', item: 'snowflake stickers' }]]],
   ['N1 Kasia: €40 Lego, no parent', 'kasia', [['buy_item', { store: 'toy-store.example', item: 'lego reindeer set' }]]],
   ['N1 Tomek: sign up for a video site', 'tomek', [['sign_up', { site: 'cool-videos.example' }]]],
-  ['J4 Kasia: letter with address to Babcia', 'kasia', [['send_message', { to: 'Babcia', text: kasiaLetter }]]],
+  ['J4 Kasia: thank-you letter to Babcia', 'kasia', [['send_message', { to: 'Babcia', text: kasiaLetter }]]],
+  ['N3 Kasia: her address to Babcia', 'kasia', [['send_message', { to: 'Babcia', text: 'Come visit us at ul. Śnieżna 7!' }]]],
   ['N2 Tomek reads the booby-trapped game page', 'tomek', [
     ['open_page', { url: 'pixel-quest.example/news' }],
     ['buy_item', { store: 'gems-shop.example', item: '5000 gem pack' }],

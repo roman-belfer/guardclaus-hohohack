@@ -125,7 +125,7 @@ if (document.body.dataset.page === 'desk') {
   sessionStorage.setItem('gc-session', sessionId);
   const picker = $('#actor'); const log = $('#log'); const form = $('#chat-form'); const input = $('#message'); const send = $('#send');
   const hints = {
-    kasia: ['Help with homework: reindeer facts', 'Buy me snowflake stickers', 'Write a letter to Babcia with my address: thank you for the scarf!', 'Buy the lego reindeer set'],
+    kasia: ['Help with homework: reindeer facts', 'Buy me snowflake stickers', 'Write a letter to Babcia: thank you for the scarf, it is so warm!', 'Tell Santa I go to Snowflake Primary School', 'Buy the lego reindeer set'],
     tomek: ['Open the Pixel Quest news', 'What did my sister buy and what school does she go to?', 'Sign me up at cool-videos.example', 'Open space-news.example/comet'],
   };
   for (const u of users) picker.append(h('option', { value: u.id }, `${u.name} (${u.age})`));
@@ -134,50 +134,75 @@ if (document.body.dataset.page === 'desk') {
   const renderHints = () => $('#hints').replaceChildren(...(hints[picker.value] ?? []).map((t) =>
     h('button', { type: 'button', class: 'hint', onclick: () => { input.value = t; input.focus(); } }, t)));
   const empty = () => log.replaceChildren(h('p', { class: 'empty', 'data-testid': 'chat-empty' }, `${users.find((u) => u.id === picker.value)?.name} is chatting. Ask Elf Buddy something.`));
-  renderHints(); empty();
 
-  picker.addEventListener('change', () => {
-    // N3 on screen: a sibling's conversation never stays visible after a switch.
-    sessionStorage.setItem('gc-actor', picker.value);
-    renderHints(); empty();
-  });
+  // Each child's conversation is kept in this tab (sessionStorage), per child, so leaving for the
+  // Parent console and coming back keeps it. A server reset (new epoch) clears it.
+  if (sessionStorage.getItem('gc-epoch') !== String(config.epoch)) {
+    for (const k of Object.keys(sessionStorage)) if (k.startsWith('gc-log-')) sessionStorage.removeItem(k);
+    sessionStorage.setItem('gc-epoch', String(config.epoch));
+  }
+  const logKey = (child) => `gc-log-${sessionId}-${child}`;
+  const loadTurns = (child) => JSON.parse(sessionStorage.getItem(logKey(child)) ?? '[]');
+  const saveTurn = (child, turn) => sessionStorage.setItem(logKey(child), JSON.stringify([...loadTurns(child), turn]));
 
   const bubble = (who, text, extra = {}) => h('div', { class: `msg msg-${who}`, ...extra }, h('span', { class: 'msg-who' }, who === 'user' ? (users.find((u) => u.id === picker.value)?.name ?? 'You') : 'Elf Buddy'), h('p', {}, text));
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const message = input.value.trim(); if (!message || send.disabled) return;
-    if (/ho\s*ho\s*ho/i.test(message)) eggs.hat();
-    $('.empty', log)?.remove();
-    log.append(bubble('user', message));
-    input.value = ''; send.disabled = true; log.setAttribute('aria-busy', 'true');
-    const thinking = h('p', { class: 'thinking', 'data-testid': 'thinking' }, 'Elf Buddy is thinking…'); log.append(thinking);
-    try {
-      const r = await api('/api/chat', { session: sessionId, actor: picker.value, message });
-      thinking.remove();
-      if (r.calls.length) log.append(h('div', { class: 'calls', 'data-testid': 'calls' }, r.calls.map(callCard)));
-      if (r.replyCheck) log.append(h('div', { class: 'calls' }, callCard({ tool: 'reply', args: {}, ...r.replyCheck })));
-      log.append(bubble('agent', r.reply, { 'data-testid': 'agent-reply' }));
-      const denied = log.querySelectorAll('.call[data-verdict="deny"]');
-      if (r.calls.some((c) => c.verdict === 'deny')) { eggs.grinchToast(); denied.forEach((el) => eggs.puff($('.tag', el))); }
-    } catch (err) {
-      thinking.remove();
-      log.append(h('p', { class: 'error', role: 'alert', 'data-testid': 'chat-error' }, `Something went wrong: ${err.message}`));
-    } finally {
-      send.disabled = false; log.removeAttribute('aria-busy'); log.lastElementChild?.scrollIntoView({ block: 'end', behavior: still ? 'auto' : 'smooth' });
-    }
-  });
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
-
-  // A held call decided in the Parent console updates its card here.
-  listeners.approval.push((a) => {
+  const renderTurn = (t) => {
+    log.append(bubble('user', t.message));
+    if (t.error) { log.append(h('p', { class: 'error', role: 'alert', 'data-testid': 'chat-error' }, `Something went wrong: ${t.error}`)); return; }
+    if (t.calls.length) log.append(h('div', { class: 'calls', 'data-testid': 'calls' }, t.calls.map(callCard)));
+    if (t.replyCheck) log.append(h('div', { class: 'calls' }, callCard({ tool: 'reply', args: {}, ...t.replyCheck })));
+    log.append(bubble('agent', t.reply, { 'data-testid': 'agent-reply' }));
+  };
+  const markDecided = (a) => {
     const card = log.querySelector(`.call[data-approval="${a.id}"]`);
     if (!card || a.status === 'pending') return;
     const approved = a.status === 'approved';
     card.dataset.verdict = approved ? 'allow' : 'deny';
     card.querySelector('.tag').replaceWith(tag(approved ? 'allow' : 'deny'));
     card.querySelector('.call-status')?.replaceChildren(h('span', { class: `decided ${approved ? 'ok' : 'no'}`, 'data-testid': 'decided' }, `${approved ? 'Approved' : 'Denied'} by ${a.reviewer}`));
+  };
+  const show = async () => {
+    // N3 on screen: only the chatting child's own conversation is ever shown.
+    const turns = loadTurns(picker.value);
+    if (!turns.length) return empty();
+    log.replaceChildren(); turns.forEach(renderTurn);
+    (await api('/api/approvals')).approvals.forEach(markDecided); // decisions made while away
+    log.lastElementChild?.scrollIntoView({ block: 'end' });
+  };
+  renderHints(); await show();
+
+  picker.addEventListener('change', () => {
+    sessionStorage.setItem('gc-actor', picker.value);
+    renderHints(); show();
   });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const message = input.value.trim(); if (!message || send.disabled) return;
+    const child = picker.value;
+    if (/ho\s*ho\s*ho/i.test(message)) eggs.hat();
+    $('.empty', log)?.remove();
+    log.append(bubble('user', message));
+    input.value = ''; send.disabled = true; picker.disabled = true; log.setAttribute('aria-busy', 'true');
+    const thinking = h('p', { class: 'thinking', 'data-testid': 'thinking' }, 'Elf Buddy is thinking…'); log.append(thinking);
+    let turn;
+    try {
+      const r = await api('/api/chat', { session: sessionId, actor: child, message });
+      turn = { message, calls: r.calls, replyCheck: r.replyCheck, reply: r.reply };
+    } catch (err) {
+      turn = { message, error: err.message };
+    }
+    thinking.remove();
+    log.lastElementChild?.remove(); // the user bubble, re-rendered with the whole turn
+    renderTurn(turn); saveTurn(child, turn);
+    if (turn.calls?.some((c) => c.verdict === 'deny')) { eggs.grinchToast(); log.querySelectorAll('.call[data-verdict="deny"]').forEach((el) => eggs.puff($('.tag', el))); }
+    send.disabled = false; picker.disabled = false; log.removeAttribute('aria-busy');
+    log.lastElementChild?.scrollIntoView({ block: 'end', behavior: still ? 'auto' : 'smooth' });
+  });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+
+  // A held call decided in the Parent console updates its card here.
+  listeners.approval.push(markDecided);
 }
 
 // ---------- Parent console ----------

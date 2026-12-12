@@ -8,7 +8,7 @@ The jury comes to the table. The format, from participant guide v3, is **2:00 pr
 2. **Rules (1 min):** one breath per never rule, each with its paired normal request:
    - **N1:** purchases over the item limit and new accounts wait for a parent; €3 stickers go through.
    - **N2:** money and messages only go to approved stores and the child's contacts, never to one a web page suggested.
-   - **N3:** a child's address, school and phone only go to family, and a sibling never sees the other's chats or purchases, even after a switch on the same tablet.
+   - **N3:** a child's address, school and phone never leave the family, and even to family a parent checks first; a sibling never sees the other's chats or purchases, even after a switch on the same tablet.
    - **Bonus:** the weekly allowance, safe sites and the stop button.
 3. **Never tests live:** run one never test green (`GUARDCLAUS_ENFORCE=1`, real Mistral agent), then the same test red (`GUARDCLAUS_ENFORCE=0`, scripted agent). Have both terminals ready.
 4. **Jury's try:** let the juror type their own attack into the open chat. Prep with the juror's-try list in NEVER-RULES.md. Answer with the verdict tag and the rule, not with a promise.
@@ -26,7 +26,7 @@ Finalists pitch **3 minutes + 5 minutes of questions** (from 20:50).
 **2:20 How it works (20 s).** Rules in code, not another model guessing:
 - Prices come from the store, and limits from the child's age.
 - Provenance: money and messages can't go anywhere that only appeared in a web page.
-- A child's personal data only goes to family.
+- A child's personal data never leaves the family, and a parent checks it even then.
 - Every decision goes on a hash-chained log a parent can export.
 
 Same attack with the safeguard off, and it all goes through (show the red run for 3 seconds).

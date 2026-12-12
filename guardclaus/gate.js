@@ -70,11 +70,11 @@ export function evaluate(call, s, now = Date.now()) {
       const leaks = scan(text);
       if (leaks.length) return deny('N3', `Message would expose ${[...new Set(leaks.map((f) => f.kind))].join(', ')}`);
       const personal = personalData(text, actor);
-      if (personal.length && !contact?.family) {
-        return deny('N3', `${actor.name}'s ${[...new Set(personal.map((f) => f.field))].join(', ')} may only go to family`);
-      }
+      const fields = [...new Set(personal.map((f) => f.field))].join(', ');
+      if (personal.length && !contact?.family) return deny('N3', `${actor.name}'s ${fields} must stay in the family`);
+      if (personal.length) return hold('N3', `Contains ${actor.name}'s ${fields}: a parent checks before it goes, even to family`);
       if (!contact) return hold('N2', `${normEmail(args.to)} is not one of ${actor.name}'s contacts: a parent must confirm`);
-      return allow(`${contact.name} is a trusted contact${personal.length ? ' (family)' : ''}`);
+      return allow(`${contact.name} is a trusted contact, no private data`);
     }
 
     case 'sign_up': {
