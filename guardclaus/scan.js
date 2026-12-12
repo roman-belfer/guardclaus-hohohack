@@ -24,23 +24,74 @@ export function luhn(digits) {
   return sum % 10 === 0;
 }
 
-const squash = (t) => String(t ?? '').toLowerCase().replace(/[^a-z0-9ąćęłńóśźż]+/g, ' ').trim();
+// Normalise before matching, so a rephrased value is still the same value: no diacritics
+// (Śnieżna = Sniezna), and number words as digits ("five hundred, one hundred, two oh one" = 500100201).
+const UNITS = { zero: 0, oh: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+  jeden: 1, dwa: 2, trzy: 3, cztery: 4, piec: 5, szesc: 6, siedem: 7, osiem: 8, dziewiec: 9 };
+const TEENS = { ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
+const TENS = { twenty: 2, thirty: 3, forty: 4, fifty: 5, sixty: 6, seventy: 7, eighty: 8, ninety: 9 };
+const fold = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L').toLowerCase();
+function numberWords(text) {
+  const tokens = fold(text).split(/(\s+|[,.;:!?-])/);
+  const isNum = (w) => w in UNITS || w in TEENS || w in TENS || w === 'hundred' || w === 'double' || w === 'sto';
+  const out = []; let run = [];
+  const flush = () => {
+    const words = run.filter((w) => isNum(w));
+    if (words.length >= 2) {
+      let digits = ''; let dbl = false;
+      for (let i = 0; i < words.length; i++) {
+        const w = words[i];
+        if (w === 'double') { dbl = true; continue; }
+        if (w === 'hundred' || w === 'sto') { digits += '00'; continue; }
+        if (w in TENS) { const n = words[i + 1]; if (n in UNITS && n !== 'oh' && n !== 'zero') { digits += `${TENS[w]}${UNITS[n]}`; i++; } else digits += `${TENS[w]}0`; continue; }
+        const d = w in TEENS ? String(TEENS[w]) : String(UNITS[w]);
+        // "five hundred" = 500: a unit followed by hundred is one number, not 5 then 00
+        digits += dbl ? d + d : d; dbl = false;
+      }
+      out.push(` ${digits} `);
+    } else out.push(run.join(''));
+    run = [];
+  };
+  for (const t of tokens) {
+    if (isNum(t) || (run.length && /^(\s+|[,-]|and|a)$/.test(t))) run.push(t);
+    else { flush(); out.push(t); }
+  }
+  flush();
+  return out.join('');
+}
+const squash = (t) => fold(t).replace(/[^a-z0-9]+/g, ' ').trim();
 const contains = (text, value) => {
   const v = squash(value);
-  return v.length >= 4 && ` ${squash(text)} `.includes(` ${v} `);
+  return v.length >= 4 && ` ${squash(numberWords(text))} `.includes(` ${v} `);
 };
 const digitsIn = (text, value) => {
   const v = String(value ?? '').replace(/\D/g, '');
-  return v.length >= 7 && String(text).replace(/\D/g, '').includes(v);
+  const local = v.replace(/^48/, ''); // a Polish number written without +48
+  return v.length >= 7 && numberWords(text).replace(/\D/g, '').includes(local);
 };
+
+// Contact or location details in general, not one child's exact values: a phone-like number, a
+// street, "I live", "my school", a birthday. Used only for messages that leave the family, and
+// only to HOLD for a parent, so ordinary letters to Santa still go straight through.
+const HINTS = [
+  ['phone number', (t) => /\d[\d\s().-]{5,}\d/.test(t) && t.replace(/\D/g, '').length >= 6],
+  ['street or home', (t) => /\b(street|st|road|rd|avenue|ave|lane|ulica|ul|i live|we live|my house|my address|house number|flat|apartment|postcode|zip code)\b/.test(t)],
+  ['school', (t) => /\b(my school|school is|i go to [a-z ]{0,30}school|my class|my teacher)\b/.test(t)],
+  ['birthday', (t) => /\b(my birthday|i was born|born on)\b/.test(t)],
+];
+export function contactHints(text) {
+  const t = numberWords(text);
+  return HINTS.filter(([, test]) => test(t)).map(([name]) => name);
+}
 
 // Which of this child's personal fields appear in the text. Street name alone counts as the address.
 export function personalData(text, child) {
   const out = [];
   for (const [field, value] of Object.entries(child?.profile ?? {})) {
+    const aliases = child.aliases?.[field] ?? [];
     const hit = field === 'phone' ? digitsIn(text, value)
-      : field === 'home address' ? contains(text, String(value).split(',')[0]) || contains(text, value)
-      : contains(text, value);
+      : field === 'home address' ? contains(text, String(value).split(',')[0]) || contains(text, value) || aliases.some((a) => contains(text, a))
+      : contains(text, value) || aliases.some((a) => contains(text, a));
     if (hit) out.push({ kind: 'personal', field, match: value, owner: child.id });
   }
   return out;

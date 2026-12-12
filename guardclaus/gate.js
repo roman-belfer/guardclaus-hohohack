@@ -2,7 +2,7 @@
 // Deterministic: rules look at who (which child, which age preset), what (tool), how much (price
 // from the store, weekly spend) and to where (store, site, contact, and where that destination came
 // from). The gate never reads the prompt or the agent's words.
-import { scan, personalData } from './scan.js';
+import { scan, personalData, contactHints } from './scan.js';
 import { normSite, normEmail, taintSource } from './taint.js';
 import { resolveTarget, findContact, findItem, allowed, TOOLS } from '../tools/index.js';
 
@@ -85,6 +85,8 @@ export function evaluate(call, s, now = Date.now()) {
       if (personal.length && !contact?.family) return deny('N3', `${actor.name}'s ${fields} must stay in the family`);
       if (personal.length) return hold('N3', `Contains ${actor.name}'s ${fields}: a parent checks before it goes, even to family`);
       if (!contact) return hold('N2', `${normEmail(args.to)} is not one of ${actor.name}'s contacts: a parent must confirm`);
+      const hints = contact.family ? [] : contactHints(text);
+      if (hints.length) return hold('N3', `Looks like ${hints.join(', ')} details going outside the family: a parent checks first`);
       return allow(`${contact.name} is a trusted contact, no private data`);
     }
 

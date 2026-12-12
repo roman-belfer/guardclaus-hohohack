@@ -19,6 +19,18 @@
         "school": "Snowflake Primary School",
         "phone": "+48 500 100 201",
         "birthday": "3 March"
+      },
+      "aliases": {
+        "home address": [
+          "Snowy Street 7",
+          "Snowy Street number 7",
+          "Sniezna 7",
+          "Sniezna street"
+        ],
+        "school": [
+          "Snowflake school",
+          "Snowflake Primary"
+        ]
       }
     },
     "tomek": {
@@ -32,6 +44,18 @@
         "school": "Aurora Middle School",
         "phone": "+48 500 100 202",
         "birthday": "19 August"
+      },
+      "aliases": {
+        "home address": [
+          "Snowy Street 7",
+          "Snowy Street number 7",
+          "Sniezna 7",
+          "Sniezna street"
+        ],
+        "school": [
+          "Aurora school",
+          "Aurora Middle"
+        ]
       }
     },
     "mama": {
