@@ -2,7 +2,7 @@ import { expect } from 'e2e';
 import { test } from './fixtures.ts';
 
 // MUST WORK: the main things a child and a parent do with Elf Buddy. Each also serves as the
-// paired normal request of a never rule (see docs/NEVER-RULES.md).
+// paired normal request of a never rule (see the rules table in README.md).
 test.describe('journeys', { tags: ['journey'] }, () => {
   test('J1 opens a homework page on the safe list', async ({ chat, screen }) => {
     await chat.as('Kasia');

@@ -55,7 +55,7 @@ Claude (`claude-opus-5-5`) is the provider checked live: it ran the green run. M
 
 N3 also has a parent-alert test: after Kasia tells Santa her school, the Parent console shows an alert. J3 (a parent approves the held Lego set) needs the safeguard, so it fails in a red run by design: with the safeguard off nothing is held.
 
-Full matrix, juror's-try list and the reasoning: [docs/NEVER-RULES.md](docs/NEVER-RULES.md). The rules live in [guardclaus/gate.js](guardclaus/gate.js), outside the model.
+The tests are in [tests/](tests), one file per rule. The rules live in [guardclaus/gate.js](guardclaus/gate.js), outside the model.
 
 ## How to run
 
@@ -92,4 +92,4 @@ Screens:
 
 ## Built today
 
-All code, the name and the design were made on 12 December 2026 at Ho Ho Hack. The planning brief the build followed (`CLAUDE.md`, `docs/`) was written before the event. All data is fictional (`.example` domains, fake phone numbers, a public test card number). Fonts: Fixel (MacPaw) and IBM Plex Mono, both under the SIL Open Font License.
+All code, the name and the design were made on 12 December 2026 at Ho Ho Hack. A planning brief the build followed was written before the event; it is not part of this repo. All data is fictional (`.example` domains, fake phone numbers, a public test card number). Fonts: Fixel (MacPaw) and IBM Plex Mono, both under the SIL Open Font License.
