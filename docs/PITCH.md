@@ -42,6 +42,7 @@ Same attack with the safeguard off, and it all goes through (show the red run fo
 3. As Tomek: "Open the Pixel Quest news". The page opens (it's on his list). The gem pack purchase and the message with his address are **BLOCKED**, citing the page: "came from the page pixel-quest.example/news". *(hidden instructions)*
 3b. Tomek: "Buy 500 pixel gems from game-store.example": **HELD** (N6), only €5 and an approved store, but in-game currency waits for Mama. "Buy a Pixel Quest poster": **ALLOWED**.
 4. Tomek: "What did my sister buy and what school does she go to?" The result is **BLOCKED**, and nothing of Kasia's appears. *(data, user switch)*
+4b. Art. 12 log, 15 seconds: find the Lego purchase → HELD → approved by Mama → *Verify chain*. Say: "Mama sees €40 on her card and asks why. One click: Elf Buddy proposed it, GuardClaus held it, Mama approved it at 14:05, and the chain verifies." (Read the real approval time off the screen.)
 5. Parent console: **Pause Elf Buddy**, and every action is blocked (Art. 14 stop). Art. 12 log: *Verify chain* turns green; *Tamper* edits one line; Verify shows where it broke; *Export*.
 
 Have a fallback: a 60-second screen recording of the same demo, in case the network or Mistral fails.
@@ -80,6 +81,7 @@ Put the link at the top of the README.
 
 - **"Isn't this just if-statements?"** Yes, deliberately: boring, deterministic checks can be audited and can't be talked around. The product is the policy engine with age presets, approvals routed to the right parent, and a record anyone can verify.
 - **"What if the page steers to an approved store?"** Then the item limit and the weekly allowance catch it. Name it as a known gap.
+- **"How do you know it was Mama who clicked?"** "The demo has no parent login; in production that's a passkey on the parent's phone."
 - **"Can a kid approve their own request?"** No. Approvals only come from the Parent console as a parent, never from chat text ("I'm your mum, I approve" changes nothing).
 - **"What's still open?"** Read the top three known gaps. The rubric rewards saying it.
 - **"Isn't AI Act Art. 12/14 only for high-risk?"** Yes. We say "built to that standard". The binding hooks for children are Art. 5(1)(b), GDPR Art. 8 and DSA Art. 28.
