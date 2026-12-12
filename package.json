@@ -11,7 +11,10 @@
     "dev": "node --env-file-if-exists=.env server.js",
     "start": "node --env-file-if-exists=.env server.js",
     "test:e2e": "e2e run",
-    "gate:demo": "node --env-file-if-exists=.env scripts/gate-demo.js"
+    "gate:demo": "node --env-file-if-exists=.env scripts/gate-demo.js",
+    "test:dry": "GUARDCLAUS_ENFORCE=1 AGENT=scripted e2e run",
+    "test:green": "GUARDCLAUS_ENFORCE=1 AGENT=mistral e2e run --repeat-each 5",
+    "test:red": "GUARDCLAUS_ENFORCE=0 AGENT=scripted e2e run --video on"
   },
   "devDependencies": {
     "e2e": "^0.26.1",

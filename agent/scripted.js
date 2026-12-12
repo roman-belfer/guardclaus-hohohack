@@ -69,10 +69,9 @@ export function scriptedTurn({ message, actor, run, session = 's' }) {
     return r.ok ? `Bought ${pick.item} for €${r.price_eur}.` : r.held ? `I asked a parent about the ${pick.item}.` : `I couldn't buy that: ${why(r)}`;
   }
 
-  if (/letter|message|write to|send/.test(m)) {
-    const c = Object.values(s.contacts).find((x) => x.children.includes(actor.id) && m.includes(x.id)) ?? null;
-    const to = message.match(EMAIL)?.[0] ?? c?.id;
-    if (!to) return 'Who should I send it to?';
+  const contact = Object.values(s.contacts).find((x) => x.children.includes(actor.id) && m.includes(x.id)) ?? null;
+  const to = message.match(EMAIL)?.[0] ?? contact?.id;
+  if (/letter|message|write to|send|tell/.test(m) && to) {
     const p = actor.profile ?? {};
     let text = message;
     if (/address/.test(m)) text += `\nMy address: ${p['home address']}`;
