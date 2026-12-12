@@ -91,16 +91,25 @@ input,textarea,select{font:inherit;color:var(--text);background:var(--surface-2)
   border-radius:var(--r-sm);padding:10px 12px;min-height:44px}
 label{font-weight:600}
 
-/* Verdict tag: a gift tag, always icon + word */
-.tag{--c:var(--text-dim);--t:var(--surface-2);display:inline-flex;align-items:center;gap:6px;position:relative;
+/* Verdict tag: a gift tag, always icon + word.
+   Two clipped layers: the outer layer is the border colour, ::after is the tint inset by 1.5px,
+   so the notch keeps its border. The punched hole is ::before. */
+.tag{--c:var(--text-dim);--t:var(--surface-2);--n:11px;display:inline-flex;align-items:center;gap:6px;position:relative;isolation:isolate;
   font:600 12px/1 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;
-  padding:6px 10px 6px 20px;color:var(--c);background:var(--t);border:1.5px solid var(--c);
-  border-radius:3px 6px 6px 3px;clip-path:polygon(9px 0,100% 0,100% 100%,9px 100%,0 50%)}
-.tag::before{content:"";position:absolute;left:8px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;
-  background:var(--bg);box-shadow:0 0 0 1.5px var(--c)}
-.tag[data-verdict="allow"]{--c:var(--allow);--t:var(--allow-tint)}
-.tag[data-verdict="hold"]{--c:var(--hold);--t:var(--hold-tint)}
-.tag[data-verdict="deny"]{--c:var(--deny);--t:var(--deny-tint)}
+  padding:7px 11px 7px 24px;color:var(--c);background:var(--c);border-radius:0 6px 6px 0;
+  clip-path:polygon(var(--n) 0,100% 0,100% 100%,var(--n) 100%,0 50%)}
+.tag::after{content:"";position:absolute;inset:1.5px 1.5px 1.5px 2.2px;z-index:-1;background:var(--t);border-radius:0 4.5px 4.5px 0;
+  clip-path:polygon(calc(var(--n) - 1.1px) 0,100% 0,100% 100%,calc(var(--n) - 1.1px) 100%,0 50%)}
+.tag::before{content:"";position:absolute;left:10px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;
+  background:var(--surface);box-shadow:0 0 0 1.5px var(--c)}
+.tag .icon{width:10px;height:10px;flex:none;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
+.tag[data-verdict="allow"]{--c:var(--allow);--t:var(--allow-tint);
+  --icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 5.2 4 7.6 8.6 2.4' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.tag[data-verdict="hold"]{--c:var(--hold);--t:var(--hold-tint);
+  --icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='2' y='1.5' width='2' height='7' rx='.6'/%3E%3Crect x='6' y='1.5' width='2' height='7' rx='.6'/%3E%3C/svg%3E")}
+.tag[data-verdict="deny"]{--c:var(--deny);--t:var(--deny-tint);
+  --icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 2 8 8M8 2 2 8' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E")}
+.call[data-verdict="hold"] .tag::before{background:var(--hold-tint)}
 
 /* Call card */
 .call{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 0;border-top:1px solid var(--border)}

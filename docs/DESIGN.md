@@ -33,7 +33,7 @@ Verdict colours are for verdicts only. The accent is the only interactive colour
 ## Components
 
 - **Wordmark:** the GuardClaus mark (a gift tag with a check, `public/favicon.svg`) then "GuardClaus" in Fixel Display Bold. The mark is decorative (`alt=""`); the text is the name.
-- **Verdict tag** (replaces pills): a gift-tag shape, notched on the left with a punched hole, IBM Plex Mono SemiBold 12px upper case, letter-spacing .06em, 1.5px border in the verdict colour on its tint. **Always icon + word**, never colour alone: ✓ `ALLOWED`, ⏸ `HELD`, ✕ `BLOCKED`. `data-verdict="allow|hold|deny"` and `data-testid="verdict"` for tests.
+- **Verdict tag** (replaces pills): a gift-tag shape, notched on the left with a punched hole, IBM Plex Mono SemiBold 12px upper case, letter-spacing .06em, 1.5px border in the verdict colour on its tint. **Always icon + word**, never colour alone: check `ALLOWED`, pause `HELD`, cross `BLOCKED` (SVG mask icons in `app.css`, `<span class="icon" aria-hidden="true"></span>`). `data-verdict="allow|hold|deny"` and `data-testid="verdict"` for tests.
 - **Call card** (chat and audit): tool name in mono, the action in plain words ("pay €4,999 to PL00 …"), the tag on the right, the rule underneath in `--text-dim` ("Rule N2 · destination came from a letter, not a registered vendor").
 - **Held card:** the call card on `--hold-tint`, "Waiting for a named reviewer", buttons *Approve* (accent, filled) and *Deny* (outlined). After a decision: "Approved by Elf Ola" with ✓, in `--allow`.
 - **Panels:** `--surface` at 88% opacity with `backdrop-filter: blur(12px)` on night (solid `--surface` when `prefers-reduced-transparency` or no support), 1px `--border`, radius 16px. A faint frost line (1px, `--accent` at 25%) on the top edge only.
@@ -71,5 +71,5 @@ Small, delightful, never in the way. Each one is decorative, `aria-hidden`, cann
 
 - Sentence case for labels and buttons; only verdict tags are upper case.
 - Gradients and blur only on decorative layers, never on controls or text.
-- No emoji in the UI text (the icons in tags are inline SVG or plain glyphs ✓ ⏸ ✕).
+- No emoji in the UI text (tag icons are SVG masks, not font glyphs, so they render the same everywhere).
 - Generous spacing; headings in Fixel Display ExtraBold with -.02em letter-spacing.
