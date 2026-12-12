@@ -37,7 +37,7 @@ GuardClaus in front of one demo agent (Elf Buddy): the gate, age presets, a Pare
 ## Claims: allowed and not allowed
 
 Allowed:
-- "Built in the EU": the founder is in Poland; today's agent uses Mistral AI (Paris).
+- "Built in the EU": the founder is in Poland. Today's demo agent runs on Claude (Anthropic); a Mistral (Paris) adapter is there but was not run live today.
 - Founder: Roman Belfer, former Director of Engineering at Travelers Insurance (Fortune 500), former CTO of EyreACT (an EU AI Act governance platform).
 - Today's e2e numbers, exactly as measured.
 
@@ -57,13 +57,13 @@ Parental controls (Google Family Link, Apple Screen Time, Qustodio, Bark): apps,
 
 | Need | Today | Why |
 |---|---|---|
-| Agent LLM | **Mistral AI** La Plateforme (Paris), `mistral-small-latest` | EU company; function calling |
+| Agent LLM | **Claude** `claude-opus-5-5` (Anthropic SDK) for today's runs; adapters for Mistral (Paris, EU), OpenAI and Gemini | the gate decides, not the model |
 | Storage | Local JSON files | No third party at all |
 | Messages, shops, pages | Mock outbox, catalogue and pages in `data/seed.json` | No real sending or buying (rules forbid real systems) |
 | Hosting (roadmap) | not today | **Scaleway** (Paris) or **OVHcloud** (France) |
 | Code hosting | Public GitHub repo | Required by the track |
 
-Never put a key in the repo. The Mistral key goes in `.env` only.
+Never put a key in the repo. Provider keys go in `.env` only.
 
 ## Voice
 

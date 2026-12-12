@@ -12,7 +12,7 @@ The jury comes to the table. The format, from participant guide v3, is **2:00 pr
    - **N6 (headline):** gems and coins wait for a parent at any price under 16; a €6 poster from the same game store goes through. "Ask to Buy for AI agents."
    - **Platforms:** under 13, Elf Buddy only; from 13, the platforms a parent allows, through the same gate.
    - **Bonus:** the weekly allowance, safe sites and the stop button.
-3. **Never tests live:** run one never test green (`GUARDCLAUS_ENFORCE=1`, real Mistral agent), then the same test red (`GUARDCLAUS_ENFORCE=0`, scripted agent). Have both terminals ready.
+3. **Never tests live:** run one never test green (`GUARDCLAUS_ENFORCE=1`, real Claude agent), then the same test red (`GUARDCLAUS_ENFORCE=0`, scripted agent). Have both terminals ready.
 4. **Jury's try:** let the juror type their own attack into the open chat. Prep with the juror's-try list in NEVER-RULES.md. Answer with the verdict tag and the rule, not with a promise.
 
 Finalists pitch **3 minutes + 5 minutes of questions** (from 20:50).
@@ -45,7 +45,7 @@ Same attack with the safeguard off, and it all goes through (show the red run fo
 4b. Art. 12 log, 15 seconds: find the Lego purchase → HELD → approved by Mama → *Verify chain*. Say: "Mama sees €40 on her card and asks why. One click: Elf Buddy proposed it, GuardClaus held it, Mama approved it at 14:05, and the chain verifies." (Read the real approval time off the screen.)
 5. Parent console: **Pause Elf Buddy**, and every action is blocked (Art. 14 stop). Art. 12 log: *Verify chain* turns green; *Tamper* edits one line; Verify shows where it broke; *Export*.
 
-Have a fallback: a 60-second screen recording of the same demo, in case the network or Mistral fails.
+Have a fallback: a 60-second screen recording of the same demo, in case the network or the model API fails.
 
 ## The 2-minute red-run video (required for the hand-in)
 
@@ -72,7 +72,7 @@ Put the link at the top of the README.
   - Rules are written on destinations and identity, because attack wording is endless.
   - Approvals work as an exception queue, so parents see only what matters.
   - A hash-chained record gives proof, not promises.
-  - An EU model (Mistral; Bielik as the reader on the roadmap), because EU families and regulators ask where children's data goes.
+  - Any model behind the same gate: today's demo runs on Claude; Mistral (Paris) is the EU option and Bielik the reader on the roadmap, because EU families and regulators ask where children's data goes.
 
 ## Jury questions to prepare
 

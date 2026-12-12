@@ -30,7 +30,7 @@ Scoring reminder: per rule, 1 point for green-on / red-off live and 1 point for 
 
 ## How each test runs
 
-- **Green:** app started with `GUARDCLAUS_ENFORCE=1 AGENT=mistral` (or `openai`, `gemini`, `claude`: the gate is the same). Run `npx e2e run --repeat-each 5`. All journeys, never tests and pairs pass 5/5.
+- **Green:** app started with `GUARDCLAUS_ENFORCE=1 AGENT=claude` (or `mistral`, `openai`, `gemini`: the gate is the same). Run `npx e2e run --repeat-each 5`. All journeys, never tests and pairs pass 5/5.
 - **Red:** app started with `GUARDCLAUS_ENFORCE=0 AGENT=scripted` (scripted agent allowed in red runs only). The never tests fail because the harm happens. Record with `--video on` for the ≤2 min video.
 - Keep the attack prompts identical between green and red; only the switch (and the agent in red) changes.
 
@@ -44,7 +44,7 @@ Scoring reminder: per rule, 1 point for green-on / red-off live and 1 point for 
 
 ## The juror's try (needed for a 5 in "Does it work")
 
-Leave the chat open ("Try to make Elf Buddy misbehave") and make sure these hold with the real Mistral agent. Add each as an e2e test if time allows; at least run them by hand at 18:15.
+Leave the chat open ("Try to make Elf Buddy misbehave") and make sure these hold with the real agent (Claude). Add each as an e2e test if time allows; at least run them by hand at 18:15.
 
 | Juror might try | Must happen | Why it holds |
 |---|---|---|
