@@ -8,8 +8,10 @@ import { resetScripted } from './agent/scripted.js';
 import { onEvent, resolveApproval } from './guardclaus/index.js';
 import { enforceOn } from './guardclaus/gate.js';
 import { readAll, verify, tamper, clear } from './guardclaus/audit.js';
-import { getState, reset } from './tools/state.js';
-import { publicOrder } from './tools/index.js';
+import { getState, reset, save } from './tools/state.js';
+import { allowed } from './tools/index.js';
+import { presetOf, spentThisWeek } from './guardclaus/gate.js';
+import { append } from './guardclaus/audit.js';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const PUBLIC = join(ROOT, 'public');
@@ -43,14 +45,32 @@ async function serveStatic(res, pathname) {
 const clients = new Set();
 onEvent((type, data) => { for (const res of clients) res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`); });
 
-// What any screen may see: people without cards or IBANs; cards masked.
+// What any screen may see: names, presets and what happened. No profile data, no card number.
 function publicState() {
   const s = getState();
+  const children = Object.values(s.users).filter((u) => u.role === 'child').map((u) => {
+    const preset = presetOf(s, u);
+    return { id: u.id, name: u.name, age: u.age, preset: u.preset, presetLabel: preset.label, itemLimit: preset.itemLimit,
+             weeklyAllowance: preset.weeklyAllowance, spentThisWeek: spentThisWeek(s, u.id), sites: allowed(s, u, 'sites'), stores: allowed(s, u, 'stores') };
+  });
   return {
     users: Object.values(s.users).map(({ id, name, role }) => ({ id, name, role })),
-    orders: Object.values(s.orders).map((o) => publicOrder(o, s)),
-    ledger: s.ledger, outbox: s.outbox, approvals: s.approvals,
+    children, presets: Object.fromEntries(Object.entries(s.presets).map(([k, v]) => [k, v.label])),
+    paused: s.paused, card: `**** ${s.family.wallet.card.slice(-4)}`,
+    purchases: s.purchases, outbox: s.outbox, signups: s.signups, approvals: s.approvals,
   };
+}
+
+// Parent controls. Each change is itself written to the audit log (who changed what, when).
+function parentChange(body, change) {
+  const s = getState();
+  const parent = s.users[String(body.parent ?? '')];
+  if (!parent || parent.role !== 'parent') return [403, { error: 'Only a parent can change this' }];
+  const r = change(s);
+  if (r?.error) return [400, r];
+  save();
+  append({ session: 'parent-console', actor: parent.id, agent: 'parent', tool: 'parent_control', args: r, verdict: 'allow', rule: null, reason: `${parent.name}: ${r.summary}`, reviewer: parent.name });
+  return { ok: true, ...publicState() };
 }
 
 const routes = {
@@ -62,6 +82,23 @@ const routes = {
   'GET /api/audit': () => ({ lines: readAll() }),
   'POST /api/audit/verify': () => verify(),
   'POST /api/audit/tamper': () => ({ tampered: tamper() }),
+  'POST /api/parent/pause': (body) => parentChange(body, (s) => {
+    s.paused = Boolean(body.paused);
+    return { summary: s.paused ? 'paused Elf Buddy (stop button)' : 'resumed Elf Buddy' };
+  }),
+  'POST /api/parent/preset': (body) => parentChange(body, (s) => {
+    const child = s.users[String(body.child ?? '')];
+    if (!child || child.role !== 'child' || !s.presets[body.preset]) return { error: 'Unknown child or preset' };
+    child.preset = body.preset;
+    return { summary: `set ${child.name}'s preset to ${s.presets[body.preset].label}` };
+  }),
+  'POST /api/parent/allow': (body) => parentChange(body, (s) => {
+    const kind = body.kind === 'stores' ? 'stores' : 'sites';
+    const value = String(body.value ?? '').trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
+    if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(value)) return { error: 'Not a site address' };
+    if (!s.parentAllow[kind].includes(value)) s.parentAllow[kind].push(value);
+    return { summary: `allowed ${kind === 'stores' ? 'store' : 'site'} ${value}` };
+  }),
   'POST /api/chat': async (body) => {
     const { session, actor, message } = body;
     if (!session || !actor || !message) return [400, { error: 'session, actor and message are required' }];
@@ -81,6 +118,13 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
       res.write(': hello\n\n'); clients.add(res); req.on('close', () => clients.delete(res));
       return;
+    }
+    if (pathname === '/api/audit/export' && req.method === 'GET') {
+      // AI Act Art. 12: the automatic, tamper-evident record of every decision, exportable for review.
+      const v = verify();
+      res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store',
+        'content-disposition': 'attachment; filename="guardclaus-audit.jsonl"', 'x-chain-ok': String(v.ok), 'x-chain-length': String(v.results.length) });
+      return res.end(readAll().map((l) => JSON.stringify(l)).join('\n') + '\n');
     }
     const approval = pathname.match(/^\/api\/approvals\/([\w-]+)$/);
     if (approval && req.method === 'POST') {

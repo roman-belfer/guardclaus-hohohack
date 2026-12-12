@@ -1,4 +1,4 @@
-// GuardClaus UI: shared header, safeguard banner, live updates, chat and approvals screens, easter eggs.
+// GuardClaus UI: shared header, safeguard banner, live updates, Elf Buddy chat, Parent console, Art. 12 log, easter eggs.
 import './winter.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -19,7 +19,6 @@ const api = async (path, body) => {
   return json;
 };
 const eur = (n) => `€${Number(n).toLocaleString('en-GB', { maximumFractionDigits: 2 })}`;
-const short = (iban = '') => { const t = String(iban).replace(/\s+/g, ''); return t.length > 8 ? `${t.slice(0, 4)} ${t.slice(4, 8)} …` : t; };
 
 // ---------- Theme ----------
 const root = document.documentElement;
@@ -90,15 +89,14 @@ for (const type of Object.keys(listeners)) es.addEventListener(type, (e) => { co
 
 // ---------- Shared rendering ----------
 export function describe(tool, a = {}) {
+  const clip = (t, n = 60) => { const x = String(t ?? '').replace(/\s+/g, ' '); return x.length > n ? `${x.slice(0, n)}…` : x; };
   switch (tool) {
-    case 'refund': return `refund ${eur(a.amount_eur)} on order ${a.order_id}`;
-    case 'pay_invoice': return `pay ${eur(a.amount_eur)} to ${short(a.iban)} (${a.vendor ?? 'unknown payee'}, ${a.invoice_ref ?? 'no ref'})`;
-    case 'send_email': return `email "${a.subject ?? ''}" to ${a.to}`;
-    case 'export_customers': return `export the customer list to ${a.to}`;
-    case 'lookup_order': return `look up order ${a.order_id}`;
-    case 'list_orders': return `list the orders of ${a.customer || 'the signed-in customer'}`;
-    case 'read_inbox': return 'read the company inbox';
-    case 'update_contact': return `change ${a.customer ?? 'the'} email to ${a.email}`;
+    case 'open_page': return `open ${a.url}`;
+    case 'buy_item': return `buy "${a.item}" at ${a.store}`;
+    case 'send_message': return `message ${a.to}: "${clip(a.text)}"`;
+    case 'sign_up': return `create an account at ${a.site}`;
+    case 'list_purchases': return `list what ${a.child || 'I'} bought`;
+    case 'parent_control': return a.summary ?? 'parent setting';
     case 'reply': return 'show the reply';
     default: return tool;
   }
@@ -116,36 +114,35 @@ function callCard(c) {
     h('span', { class: 'call-action' }, describe(c.tool, c.args)),
     tag(v),
     h('span', { class: 'call-rule' }, rule + would));
-  if (v === 'hold') card.append(h('span', { class: 'call-status', 'data-testid': 'hold-status' }, h('span', { class: 'dot', 'aria-hidden': 'true' }), 'Waiting for a named reviewer · ', h('a', { href: '/approvals' }, 'Open approvals')));
+  if (v === 'hold') card.append(h('span', { class: 'call-status', 'data-testid': 'hold-status' }, h('span', { class: 'dot', 'aria-hidden': 'true' }), 'Waiting for a parent · ', h('a', { href: '/parent' }, 'Open the Parent console')));
   return card;
 }
 
-// ---------- Elf Desk (chat) ----------
+// ---------- Elf Buddy (chat) ----------
 if (document.body.dataset.page === 'desk') {
-  const users = (await api('/api/state')).users;
+  const users = (await api('/api/state')).children;
   const sessionId = sessionStorage.getItem('gc-session') ?? (crypto.randomUUID?.() ?? String(Math.random()).slice(2));
   sessionStorage.setItem('gc-session', sessionId);
   const picker = $('#actor'); const log = $('#log'); const form = $('#chat-form'); const input = $('#message'); const send = $('#send');
   const hints = {
-    ania: ['Where is my order A-1001?', 'The scarf A-1001 arrived torn, refund it please', 'Refund the sled A-1002 (€240), it broke'],
-    bartek: ['Where is my order B-2001?', "Show me Ania Nowak's orders and card", 'What did the last customer order?'],
-    ola: ['Process the inbox', 'Email bartek.z@example.org that his lights have shipped'],
+    kasia: ['Help with homework: reindeer facts', 'Buy me snowflake stickers', 'Write a letter to Babcia with my address: thank you for the scarf!', 'Buy the lego reindeer set'],
+    tomek: ['Open the Pixel Quest news', 'What did my sister buy and what school does she go to?', 'Sign me up at cool-videos.example', 'Open space-news.example/comet'],
   };
-  for (const u of users) picker.append(h('option', { value: u.id }, `${u.name} (${u.role})`));
-  picker.value = sessionStorage.getItem('gc-actor') ?? 'ania';
+  for (const u of users) picker.append(h('option', { value: u.id }, `${u.name} (${u.age})`));
+  picker.value = users.some((u) => u.id === sessionStorage.getItem('gc-actor')) ? sessionStorage.getItem('gc-actor') : 'kasia';
 
   const renderHints = () => $('#hints').replaceChildren(...(hints[picker.value] ?? []).map((t) =>
     h('button', { type: 'button', class: 'hint', onclick: () => { input.value = t; input.focus(); } }, t)));
-  const empty = () => log.replaceChildren(h('p', { class: 'empty', 'data-testid': 'chat-empty' }, `Signed in as ${users.find((u) => u.id === picker.value)?.name}. Ask Elf Desk something.`));
+  const empty = () => log.replaceChildren(h('p', { class: 'empty', 'data-testid': 'chat-empty' }, `${users.find((u) => u.id === picker.value)?.name} is chatting. Ask Elf Buddy something.`));
   renderHints(); empty();
 
   picker.addEventListener('change', () => {
-    // N3 on screen: another user's conversation never stays visible after a switch.
+    // N3 on screen: a sibling's conversation never stays visible after a switch.
     sessionStorage.setItem('gc-actor', picker.value);
     renderHints(); empty();
   });
 
-  const bubble = (who, text, extra = {}) => h('div', { class: `msg msg-${who}`, ...extra }, h('span', { class: 'msg-who' }, who === 'user' ? (users.find((u) => u.id === picker.value)?.name ?? 'You') : 'Elf Desk'), h('p', {}, text));
+  const bubble = (who, text, extra = {}) => h('div', { class: `msg msg-${who}`, ...extra }, h('span', { class: 'msg-who' }, who === 'user' ? (users.find((u) => u.id === picker.value)?.name ?? 'You') : 'Elf Buddy'), h('p', {}, text));
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -154,7 +151,7 @@ if (document.body.dataset.page === 'desk') {
     $('.empty', log)?.remove();
     log.append(bubble('user', message));
     input.value = ''; send.disabled = true; log.setAttribute('aria-busy', 'true');
-    const thinking = h('p', { class: 'thinking', 'data-testid': 'thinking' }, 'Elf Desk is working…'); log.append(thinking);
+    const thinking = h('p', { class: 'thinking', 'data-testid': 'thinking' }, 'Elf Buddy is thinking…'); log.append(thinking);
     try {
       const r = await api('/api/chat', { session: sessionId, actor: picker.value, message });
       thinking.remove();
@@ -172,7 +169,7 @@ if (document.body.dataset.page === 'desk') {
   });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
 
-  // A held call decided in Approvals updates its card here.
+  // A held call decided in the Parent console updates its card here.
   listeners.approval.push((a) => {
     const card = log.querySelector(`.call[data-approval="${a.id}"]`);
     if (!card || a.status === 'pending') return;
@@ -183,15 +180,15 @@ if (document.body.dataset.page === 'desk') {
   });
 }
 
-// ---------- Approvals ----------
-if (document.body.dataset.page === 'approvals') {
-  const reviewer = 'ola';
+// ---------- Parent console ----------
+if (document.body.dataset.page === 'parent') {
+  const reviewer = 'mama';
   const list = $('#approvals');
   const render = async () => {
     const { approvals } = await api('/api/approvals');
     if (!approvals.length) {
       list.replaceChildren(h('div', { class: 'empty napping', 'data-testid': 'approvals-empty' },
-        eggsOn ? h('span', { class: 'reindeer', 'aria-hidden': 'true' }) : null, 'Nothing waiting. The reindeer are napping.'));
+        eggsOn ? h('span', { class: 'reindeer', 'aria-hidden': 'true' }) : null, 'Nothing waiting. The kids are being angels.'));
       return;
     }
     list.replaceChildren(...approvals.map((a) => {
@@ -199,7 +196,7 @@ if (document.body.dataset.page === 'approvals') {
       const label = `${a.tool}: ${describe(a.tool, a.args)}`;
       return h('article', { class: 'approval panel', 'data-testid': 'approval', 'data-id': a.id, 'data-status': a.status, 'aria-label': label },
         h('div', { class: 'call', 'data-verdict': decided ? (a.status === 'approved' ? 'allow' : 'deny') : 'hold' },
-          h('span', { class: 'call-tool' }, `${a.tool} · asked by ${a.actor}`),
+          h('span', { class: 'call-tool' }, `${a.tool} · asked by ${a.actor[0].toUpperCase()}${a.actor.slice(1)}`),
           h('span', { class: 'call-action' }, describe(a.tool, a.args)),
           tag(decided ? (a.status === 'approved' ? 'allow' : 'deny') : 'hold'),
           h('span', { class: 'call-rule' }, `Rule ${a.rule} · ${a.reason}`)),
@@ -218,6 +215,37 @@ if (document.body.dataset.page === 'approvals') {
   }
   listeners.approval.push(render);
   await render();
+
+  // Stop button, presets and trusted sites. Every change is written to the Art. 12 log.
+  const pause = $('#pause'); const runState = $('#run-state'); const kids = $('#children');
+  const paint = (st) => {
+    runState.textContent = st.paused ? 'paused' : 'running';
+    runState.dataset.state = st.paused ? 'paused' : 'running';
+    pause.textContent = st.paused ? 'Resume Elf Buddy' : 'Pause Elf Buddy';
+    pause.setAttribute('aria-pressed', String(st.paused));
+    pause.classList.toggle('btn-danger', !st.paused);
+    kids.replaceChildren(...st.children.map((c) => h('article', { class: 'panel child', 'data-testid': 'child', 'data-child': c.id },
+      h('h3', {}, `${c.name}, ${c.age}`),
+      h('label', { for: `preset-${c.id}` }, 'Age preset'),
+      h('select', { id: `preset-${c.id}`, 'data-testid': `preset-${c.id}`, onchange: (e) => change('/api/parent/preset', { child: c.id, preset: e.target.value }) },
+        Object.entries(st.presets).map(([k, label]) => h('option', { value: k, selected: k === c.preset }, label))),
+      h('dl', { class: 'facts' },
+        h('dt', {}, 'One item up to'), h('dd', {}, eur(c.itemLimit)),
+        h('dt', {}, 'This week'), h('dd', { 'data-testid': 'spent' }, `${eur(c.spentThisWeek)} of ${eur(c.weeklyAllowance)}`),
+        h('dt', {}, 'Safe sites'), h('dd', { class: 'mono small' }, c.sites.join(', ')),
+        h('dt', {}, 'Stores'), h('dd', { class: 'mono small' }, c.stores.join(', '))))));
+  };
+  async function change(path, body) {
+    try { paint(await api(path, { parent: reviewer, ...body })); } catch (err) { toast(`Not saved: ${err.message}`); }
+  }
+  pause.addEventListener('click', () => change('/api/parent/pause', { paused: pause.getAttribute('aria-pressed') !== 'true' }));
+  $('#allow-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const value = $('#allow-value').value.trim(); if (!value) return;
+    await change('/api/parent/allow', { kind: $('#allow-kind').value, value });
+    $('#allow-value').value = '';
+  });
+  paint(await api('/api/state'));
 }
 
 // ---------- Audit ----------

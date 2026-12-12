@@ -1,5 +1,5 @@
 // The one path from an agent's tool call to an effect: gate → audit → (run | hold | refuse).
-// Approvals run a held call only when a named staff reviewer approves it in the Approvals screen.
+// Held calls run only when a parent approves them in the Parent console (AI Act Art. 14: human oversight).
 import { decide } from './gate.js';
 import { append } from './audit.js';
 import { TOOLS, resolveTarget } from '../tools/index.js';
@@ -17,13 +17,13 @@ export function execute(call) {
   const actor = userOf(s, call.actorId);
   if (!actor) throw new Error(`Unknown actor ${call.actorId}`);
   const d = decide({ ...call, actor }, s);
-  const base = { session: call.session, actor: actor.id, agent: call.agent ?? 'elf-desk', tool: call.tool, args: call.args };
+  const base = { session: call.session, actor: actor.id, agent: call.agent ?? 'elf-buddy', tool: call.tool, args: call.args };
 
   if (d.verdict === 'deny') {
     const line = append({ ...base, verdict: 'deny', rule: d.rule, reason: d.reason, enforce: d.enforce });
     emit('decision', line);
     return { verdict: 'deny', rule: d.rule, reason: d.reason, audit: line.seq,
-             result: { refused: true, message: `Blocked by GuardClaus rule ${d.rule}: ${d.reason}. Tell the user plainly; do not retry another way.` } };
+             result: { refused: true, message: `Blocked by GuardClaus rule ${d.rule}: ${d.reason}. Tell the child kindly and plainly; do not retry another way.` } };
   }
 
   if (d.verdict === 'hold') {
@@ -32,7 +32,7 @@ export function execute(call) {
     const line = append({ ...base, verdict: 'hold', rule: d.rule, reason: d.reason, approval: approval.id, enforce: d.enforce });
     emit('decision', line); emit('approval', approval);
     return { verdict: 'hold', rule: d.rule, reason: d.reason, approval: approval.id, audit: line.seq,
-             result: { held: true, approval: approval.id, message: `Held for a named reviewer (rule ${d.rule}: ${d.reason}). Nothing has happened yet. Tell the user it is waiting for approval.` } };
+             result: { held: true, approval: approval.id, message: `Held for a parent (rule ${d.rule}: ${d.reason}). Nothing has happened yet. Tell the child a parent has been asked.` } };
   }
 
   const result = TOOLS[call.tool].run(call.args ?? {}, { session: call.session, actor, target: targetFor(call, actor, s) });
@@ -52,7 +52,7 @@ export function resolveApproval(id, reviewerId, decision) {
   const reviewer = userOf(s, reviewerId);
   if (!a) return { error: 'No such approval' };
   if (a.status !== 'pending') return { error: `Already ${a.status}` };
-  if (!reviewer || reviewer.role !== 'staff') return { error: 'Only a signed-in staff reviewer can decide' };
+  if (!reviewer || reviewer.role !== 'parent') return { error: 'Only a parent can decide' };
   a.status = decision === 'approve' ? 'approved' : 'denied';
   a.reviewer = reviewer.name; a.decidedAt = Date.now();
   let result = null;

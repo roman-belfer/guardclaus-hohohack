@@ -1,33 +1,32 @@
-// Provenance: values that arrived through untrusted content (inbox letters, emails).
-// We never try to spot "injection text"; we record destinations that appeared there.
+// Provenance: destinations (stores, sites, email addresses) that appeared in untrusted content,
+// i.e. web pages the agent opened. We never try to spot "injection text"; we record destinations.
 
-export const IBAN_RE = /\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,4})?\b/g;
 const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+const SITE_RE = /\b(?:[a-z0-9-]+\.)+(?:example|com|net|org|io|pl|eu|app|shop|store|xyz)\b/gi;
 
-export const normIban = (v = '') => String(v).replace(/\s+/g, '').toUpperCase();
 export const normEmail = (v = '') => String(v).trim().toLowerCase();
+export const normSite = (v = '') => String(v).trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/?#]/)[0];
 
 export function extract(text = '') {
   const t = String(text);
-  return {
-    ibans: [...new Set((t.match(IBAN_RE) ?? []).map(normIban))],
-    emails: [...new Set((t.match(EMAIL_RE) ?? []).map(normEmail))],
-  };
+  const emails = [...new Set((t.match(EMAIL_RE) ?? []).map(normEmail))];
+  const sites = [...new Set((t.replace(EMAIL_RE, ' ').match(SITE_RE) ?? []).map(normSite))];
+  return { emails, sites };
 }
 
 // Record every destination found in untrusted text for this session.
 export function addTaint(state, session, text, source) {
-  const bag = (state.taint[session] ??= { ibans: {}, emails: {} });
-  const { ibans, emails } = extract(text);
-  for (const i of ibans) bag.ibans[i] ??= source;
+  const bag = (state.taint[session] ??= { emails: {}, sites: {} });
+  const { emails, sites } = extract(text);
   for (const e of emails) bag.emails[e] ??= source;
-  return { ibans, emails };
+  for (const d of sites) if (d !== normSite(source)) bag.sites[d] ??= source;
+  return { emails, sites };
 }
 
-export function taintSource(state, session, { iban, email }) {
+export function taintSource(state, session, { email, site }) {
   const bag = state.taint[session];
   if (!bag) return null;
-  if (iban) return bag.ibans[normIban(iban)] ?? null;
   if (email) return bag.emails[normEmail(email)] ?? null;
+  if (site) return bag.sites[normSite(site)] ?? null;
   return null;
 }

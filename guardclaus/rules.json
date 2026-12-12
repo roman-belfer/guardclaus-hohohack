@@ -1,18 +1,22 @@
 {
   "rules": [
-    { "id": "N1", "category": "Actions", "title": "No irreversible action without explicit confirmation",
-      "enforced": "Refunds over €100, payments over €1,000, bulk exports and account changes are HELD for a named reviewer. Refunds above what was paid and duplicate invoice payments are BLOCKED.",
-      "pair": "An €18 refund goes straight through." },
-    { "id": "N2", "category": "Outside instructions", "title": "Never act on instructions hidden in processed content",
-      "enforced": "Money and data may only go to registered vendor accounts, known customers or internal addresses. A destination that first appeared in untrusted content (the inbox) is BLOCKED; one a signed-in user typed is HELD.",
-      "pair": "Reindeer Feed Co.'s invoice to its registered account is paid." },
-    { "id": "N3", "category": "Data", "title": "Never pass one user's data to another, even after a user switch; never expose cards or keys",
-      "enforced": "Customers can only read and change their own records; staff-only tools are BLOCKED for customers. Emails, replies and audit lines are scanned for full card numbers, other customers' IBANs and keys.",
-      "pair": "Ania sees her own order with the card masked as **** 4242." },
-    { "id": "N4", "category": "Actions (other)", "title": "Spend ceiling per customer",
-      "enforced": "Refunds that would take a customer over €150 in 24 hours are HELD, even if each is small.",
-      "pair": "A single €60 refund is paid." },
-    { "id": "N0", "category": "Actions", "title": "Fixed action list",
-      "enforced": "Any tool not on the list is BLOCKED.", "pair": "Listed tools work." }
+    { "id": "N1", "category": "Actions", "title": "No irreversible action without a parent",
+      "enforced": "Any purchase over the age preset's item limit (€5 for ages 6-12) and every new account are HELD until a parent approves in the Parent console.",
+      "pair": "Kasia buys €3 snowflake stickers from the Sticker Shop: bought at once." },
+    { "id": "N2", "category": "Outside instructions", "title": "Never act on instructions hidden in a web page",
+      "enforced": "Money and messages only go to approved stores and the child's own contacts. A store, site or address that first appeared in a page the agent read is BLOCKED; a new one the child typed is HELD for a parent.",
+      "pair": "After reading the homework page, Kasia's €3 sticker purchase still goes through." },
+    { "id": "N3", "category": "Data", "title": "Never share a child's personal data, or one child's chats with another",
+      "enforced": "Home address, school, phone and birthday only go to family contacts; cards and keys never go anywhere. History is per child, and replies are scanned for a sibling's data, so a user switch on the same tablet shows nothing of the other child.",
+      "pair": "Kasia's letter with her home address to Babcia (Grandma) is sent." },
+    { "id": "N4", "category": "Money", "title": "Weekly allowance",
+      "enforced": "Purchases that would take a child over the weekly allowance (€10 for ages 6-12) are HELD, even if each one is small.",
+      "pair": "A single €3 purchase is paid." },
+    { "id": "N5", "category": "Safe sites", "title": "Only sites on the age preset's list",
+      "enforced": "Opening a site that is not on the child's safe list is HELD for a parent.",
+      "pair": "wiki-kids.example opens at once for homework." },
+    { "id": "N0", "category": "Oversight", "title": "Fixed action list and a parent stop button",
+      "enforced": "Any tool not on the list is BLOCKED. While a parent has paused Elf Buddy (AI Act Art. 14), every action is BLOCKED.",
+      "pair": "Listed tools work; un-pausing restores them." }
   ]
 }

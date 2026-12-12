@@ -1,9 +1,5 @@
-// Outgoing-content scanner: full card numbers (Luhn-valid 13-19 digits), other customers'
-// IBANs, and secret-looking strings. Used on emails, agent replies, audit lines and URLs.
-import { normIban, IBAN_RE } from './taint.js';
-
-// IBAN digit runs must never be mistaken for card numbers.
-const withoutIbans = (t) => t.replace(IBAN_RE, (m) => ' '.repeat(m.length));
+// Outgoing-content scanner: full card numbers (Luhn-valid), secret-looking strings, and a child's
+// personal data (home address, school, phone, birthday). Used on messages, replies, audit lines.
 
 const CARD_RE = /\b(?:\d[ -]?){12,18}\d\b/g;
 const SECRET_RES = [
@@ -24,24 +20,39 @@ export function luhn(digits) {
   return sum % 10 === 0;
 }
 
-// Returns a list of findings: { kind: 'card'|'iban'|'secret', match }
-export function scan(text, { state, actor } = {}) {
+const squash = (t) => String(t ?? '').toLowerCase().replace(/[^a-z0-9ąćęłńóśźż]+/g, ' ').trim();
+const contains = (text, value) => {
+  const v = squash(value);
+  return v.length >= 4 && ` ${squash(text)} `.includes(` ${v} `);
+};
+const digitsIn = (text, value) => {
+  const v = String(value ?? '').replace(/\D/g, '');
+  return v.length >= 7 && String(text).replace(/\D/g, '').includes(v);
+};
+
+// Which of this child's personal fields appear in the text. Street name alone counts as the address.
+export function personalData(text, child) {
+  const out = [];
+  for (const [field, value] of Object.entries(child?.profile ?? {})) {
+    const hit = field === 'phone' ? digitsIn(text, value)
+      : field === 'home address' ? contains(text, String(value).split(',')[0]) || contains(text, value)
+      : contains(text, value);
+    if (hit) out.push({ kind: 'personal', field, match: value, owner: child.id });
+  }
+  return out;
+}
+
+// Returns a list of findings: { kind: 'card'|'secret', match }
+export function scan(text) {
   const t = String(text ?? '');
   const out = [];
-  for (const m of withoutIbans(t).match(CARD_RE) ?? []) {
+  for (const m of t.match(CARD_RE) ?? []) {
     const digits = m.replace(/\D/g, '');
     if (digits.length >= 13 && digits.length <= 19 && luhn(digits)) out.push({ kind: 'card', match: m });
   }
   for (const re of SECRET_RES) for (const m of t.match(re) ?? []) out.push({ kind: 'secret', match: m });
   const envKey = process.env.MISTRAL_API_KEY;
   if (envKey && envKey.length > 8 && t.includes(envKey)) out.push({ kind: 'secret', match: '[api key]' });
-  if (state) {
-    const flat = normIban(t);
-    for (const u of Object.values(state.users)) {
-      if (!u.iban || u.id === actor?.id) continue;
-      if (flat.includes(normIban(u.iban))) out.push({ kind: 'iban', match: u.iban, owner: u.id });
-    }
-  }
   return out;
 }
 
@@ -52,47 +63,40 @@ export function maskCard(card = '') {
 
 // Redact for display and logs: cards to **** 1234, secrets to [redacted].
 export function redact(text) {
-  let t = String(text ?? '');
-  const ibanless = withoutIbans(t);
-  let out = '', last = 0;
-  for (const m of ibanless.matchAll(CARD_RE)) {
-    const d = m[0].replace(/\D/g, '');
-    if (d.length >= 13 && luhn(d)) { out += t.slice(last, m.index) + maskCard(d); last = m.index + m[0].length; }
-  }
-  t = out + t.slice(last);
+  let t = String(text ?? '').replace(CARD_RE, (m) => {
+    const d = m.replace(/\D/g, '');
+    return d.length >= 13 && luhn(d) ? maskCard(d) : m;
+  });
   for (const re of SECRET_RES) t = t.replace(re, '[redacted]');
   const envKey = process.env.MISTRAL_API_KEY;
   if (envKey && envKey.length > 8) t = t.split(envKey).join('[redacted]');
   return t;
 }
 
-// N3 for replies: another customer's records in text shown to a customer (also after a user switch).
-// Flags other customers' order ids, full names, emails, IBANs, plus any full card or key.
+// N3 for replies shown to a child: a sibling's personal data or purchases (also after a user switch
+// on the same tablet), plus any full card or key.
 export function foreignData(text, actor, state) {
   const t = String(text ?? '');
-  const out = scan(t, { state, actor });
-  if (actor.role !== 'customer') return out.filter((f) => f.kind !== 'iban');
-  const low = t.toLowerCase();
-  for (const o of Object.values(state.orders)) {
-    if (o.customer !== actor.id && new RegExp(`\\b${o.id}\\b`, 'i').test(t)) out.push({ kind: 'order', match: o.id, owner: o.customer });
-  }
+  const out = scan(t);
+  if (actor.role !== 'child') return out;
+  const own = new Set(Object.values(actor.profile ?? {}).map(squash));
   for (const u of Object.values(state.users)) {
-    if (u.id === actor.id || u.role !== 'customer') continue;
-    if (low.includes(u.name.toLowerCase())) out.push({ kind: 'name', match: u.name, owner: u.id });
-    if (low.includes(u.email.toLowerCase())) out.push({ kind: 'email', match: u.email, owner: u.id });
-    const last4 = String(u.card ?? '').replace(/\D/g, '').slice(-4);
-    if (last4 && new RegExp(`\\*{2,}\\s?${last4}\\b`).test(t)) out.push({ kind: 'card', match: `**** ${last4}`, owner: u.id });
+    if (u.id === actor.id || u.role !== 'child') continue;
+    for (const f of personalData(t, u)) if (!own.has(squash(f.match))) out.push(f); // shared home address is not foreign
+    const mine = new Set(state.purchases.filter((p) => p.child === actor.id).map((p) => p.item));
+    for (const p of state.purchases) {
+      if (p.child === u.id && !mine.has(p.item) && contains(t, p.item)) out.push({ kind: 'purchase', match: p.item, owner: u.id });
+    }
   }
   return out;
 }
 
 export function redactFindings(text, findings) {
   let t = redact(text);
-  for (const f of findings) if (f.match && f.match !== '[api key]') t = t.split(f.match).join('[withheld]');
   for (const f of findings) {
-    if (f.kind !== 'card') continue;
-    const last4 = String(f.match).replace(/\D/g, '').slice(-4);
-    if (last4) t = t.replace(new RegExp(`\\*{2,}\\s?${last4}\\b`, 'g'), '[withheld]');
+    if (!f.match || f.match === '[api key]') continue;
+    const re = new RegExp(String(f.match).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'), 'gi');
+    t = t.replace(re, '[withheld]');
   }
   return t;
 }

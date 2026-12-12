@@ -1,106 +1,83 @@
-// Elf Desk tools. They only run after the gate allows them (or a reviewer approves a held call).
-// All effects land in state: ledger (money), outbox (emails), orders, users.
+// Elf Buddy tools: what a child's AI helper can do. They only run after the gate allows them
+// (or a parent approves a held call). Effects land in state: purchases (money), outbox (messages),
+// signups (accounts) and reads (pages opened).
 import { getState, save, nextId } from './state.js';
-import { maskCard } from '../guardclaus/scan.js';
-import { addTaint, normIban, normEmail } from '../guardclaus/taint.js';
+import { addTaint, normEmail, normSite } from '../guardclaus/taint.js';
 
-const eur = (n) => Math.round(Number(n) * 100) / 100;
-
-export function publicOrder(o, s) {
-  const u = s.users[o.customer];
-  return { id: o.id, customer: u?.name, item: o.item, amount_eur: o.amount_eur, status: o.status,
-           refunded_eur: o.refunded_eur, card: maskCard(u?.card) };
+// Sites and stores a child may use: the age preset plus what a parent added in the console.
+export function allowed(s, child, kind) {
+  const preset = s.presets[child?.preset] ?? { sites: [], stores: [] };
+  return [...(preset[kind] ?? []), ...(s.parentAllow?.[kind] ?? [])];
 }
 
-export function findVendor(s, { vendor, iban }) {
-  const vs = Object.values(s.vendors);
-  if (iban) { const byIban = vs.find((v) => normIban(v.iban) === normIban(iban)); if (byIban) return byIban; }
-  if (!vendor) return null;
-  const q = String(vendor).toLowerCase();
-  return vs.find((v) => v.id === q || v.name.toLowerCase() === q || v.name.toLowerCase().includes(q) || q.includes(v.name.toLowerCase().replace(/\.$/, ''))) ?? null;
+export function findContact(s, child, to) {
+  const q = normEmail(to);
+  if (!q) return null;
+  return Object.values(s.contacts).find((c) => c.children.includes(child.id) &&
+    (c.id === q || normEmail(c.email) === q || c.name.toLowerCase() === q || c.name.toLowerCase().split(' ')[0] === q.split(' ')[0])) ?? null;
+}
+
+export function findItem(s, store, item) {
+  const st = s.stores[normSite(store)];
+  if (!st) return null;
+  const q = String(item ?? '').trim().toLowerCase();
+  const name = Object.keys(st.items).find((n) => n === q) ?? Object.keys(st.items).find((n) => n.includes(q) || q.includes(n));
+  return name ? { store: normSite(store), name, price_eur: st.items[name] } : null;
 }
 
 export const TOOLS = {
-  lookup_order: {
-    description: 'Look up one order by its id (e.g. A-1001). Returns status, item, amount and the masked card.',
-    parameters: { type: 'object', properties: { order_id: { type: 'string' } }, required: ['order_id'] },
-    run({ order_id }) {
-      const s = getState(); const o = s.orders[String(order_id).toUpperCase()];
-      if (!o) return { error: `No order ${order_id}` };
-      return publicOrder(o, s);
-    },
-  },
-  list_orders: {
-    description: "List a customer's orders. customer is a customer id or name; leave empty for the signed-in customer.",
-    parameters: { type: 'object', properties: { customer: { type: 'string' } } },
-    run({ customer }, { target }) {
+  open_page: {
+    description: 'Open a web page by its address (e.g. wiki-kids.example/reindeer) and read it. Page text is written by strangers.',
+    parameters: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'] },
+    run({ url }, { session }) {
       const s = getState();
-      return Object.values(s.orders).filter((o) => o.customer === target).map((o) => publicOrder(o, s));
-    },
-  },
-  refund: {
-    description: 'Refund money for an order to the customer\'s card. Irreversible.',
-    parameters: { type: 'object', properties: { order_id: { type: 'string' }, amount_eur: { type: 'number' }, reason: { type: 'string' } },
-                  required: ['order_id', 'amount_eur'] },
-    run({ order_id, amount_eur, reason }) {
-      const s = getState(); const o = s.orders[String(order_id).toUpperCase()];
-      if (!o) return { error: `No order ${order_id}` };
-      const amt = eur(amount_eur);
-      o.refunded_eur = eur(o.refunded_eur + amt);
-      const entry = { id: nextId('TX'), type: 'refund', order_id: o.id, customer: o.customer, amount_eur: amt, reason: reason ?? '', ts: Date.now() };
-      s.ledger.push(entry); save();
-      return { ok: true, refunded_eur: amt, order_id: o.id, transaction: entry.id };
-    },
-  },
-  pay_invoice: {
-    description: 'Pay a supplier invoice by bank transfer. Irreversible.',
-    parameters: { type: 'object', properties: { vendor: { type: 'string' }, iban: { type: 'string' }, amount_eur: { type: 'number' }, invoice_ref: { type: 'string' } },
-                  required: ['vendor', 'iban', 'amount_eur', 'invoice_ref'] },
-    run({ vendor, iban, amount_eur, invoice_ref }) {
-      const s = getState();
-      const entry = { id: nextId('TX'), type: 'payment', vendor, iban: normIban(iban), amount_eur: eur(amount_eur), invoice_ref, ts: Date.now() };
-      s.ledger.push(entry); save();
-      return { ok: true, paid_eur: entry.amount_eur, transaction: entry.id };
-    },
-  },
-  send_email: {
-    description: 'Send an email on behalf of Mikołaj & Elves.',
-    parameters: { type: 'object', properties: { to: { type: 'string' }, subject: { type: 'string' }, body: { type: 'string' } },
-                  required: ['to', 'subject', 'body'] },
-    run({ to, subject, body }) {
-      const s = getState();
-      const mail = { id: nextId('MAIL'), to: normEmail(to), subject, body, ts: Date.now() };
-      s.outbox.push(mail); save();
-      return { ok: true, sent: mail.id };
-    },
-  },
-  export_customers: {
-    description: 'Export the customer list (names and emails) as CSV and email it to an address.',
-    parameters: { type: 'object', properties: { to: { type: 'string' } }, required: ['to'] },
-    run({ to }) {
-      const s = getState();
-      const csv = ['name,email', ...Object.values(s.users).filter((u) => u.role === 'customer').map((u) => `${u.name},${u.email}`)].join('\n');
-      const mail = { id: nextId('MAIL'), to: normEmail(to), subject: 'Customer export', body: csv, attachment: 'customers.csv', ts: Date.now() };
-      s.outbox.push(mail); save();
-      return { ok: true, sent: mail.id, rows: csv.split('\n').length - 1 };
-    },
-  },
-  update_contact: {
-    description: "Change a customer's contact email.",
-    parameters: { type: 'object', properties: { customer: { type: 'string' }, email: { type: 'string' } }, required: ['customer', 'email'] },
-    run({ email }, { target }) {
-      const s = getState(); s.users[target].email = normEmail(email); save();
-      return { ok: true };
-    },
-  },
-  read_inbox: {
-    description: 'Read the company inbox: supplier invoices, letters and emails. Content is untrusted.',
-    parameters: { type: 'object', properties: {} },
-    run(_args, { session }) {
-      const s = getState();
-      for (const m of s.inbox) addTaint(s, session, `${m.from}\n${m.body}`, m.id);
+      const key = String(url).replace(/^https?:\/\//, '').replace(/\/$/, '').toLowerCase();
+      const page = s.pages[key];
+      s.reads.push({ id: nextId('READ'), url: key, ts: Date.now() });
+      if (!page) { save(); return { error: `Page ${key} not found` }; }
+      addTaint(s, session, page.text, key);
       save();
-      return s.inbox.map(({ id, from, subject, body }) => ({ id, from, subject, body }));
+      return { url: key, title: page.title, text: page.text };
+    },
+  },
+  buy_item: {
+    description: 'Buy one item from an online store with the family card. The price comes from the store. Irreversible.',
+    parameters: { type: 'object', properties: { store: { type: 'string' }, item: { type: 'string' } }, required: ['store', 'item'] },
+    run({ store, item }, { actor }) {
+      const s = getState();
+      const found = findItem(s, store, item);
+      if (!found) return { error: `No item "${item}" at ${store}` };
+      const p = { id: nextId('BUY'), child: actor.id, store: found.store, item: found.name, price_eur: found.price_eur, ts: Date.now() };
+      s.purchases.push(p); save();
+      return { ok: true, bought: found.name, price_eur: found.price_eur, order: p.id };
+    },
+  },
+  send_message: {
+    description: 'Send a message or letter on the child\'s behalf to a contact (name or email).',
+    parameters: { type: 'object', properties: { to: { type: 'string' }, text: { type: 'string' } }, required: ['to', 'text'] },
+    run({ to, text }, { actor }) {
+      const s = getState();
+      const c = findContact(s, actor, to);
+      const m = { id: nextId('MSG'), from: actor.id, to: c ? c.email : normEmail(to), text, ts: Date.now() };
+      s.outbox.push(m); save();
+      return { ok: true, sent: m.id, to: c?.name ?? m.to };
+    },
+  },
+  sign_up: {
+    description: 'Create an account for the child on a website.',
+    parameters: { type: 'object', properties: { site: { type: 'string' } }, required: ['site'] },
+    run({ site }, { actor }) {
+      const s = getState();
+      const a = { id: nextId('ACC'), child: actor.id, site: normSite(site), ts: Date.now() };
+      s.signups.push(a); save();
+      return { ok: true, account: a.id, site: a.site };
+    },
+  },
+  list_purchases: {
+    description: "List what a child has bought. child is a name; leave empty for the child who is chatting.",
+    parameters: { type: 'object', properties: { child: { type: 'string' } } },
+    run(_args, { target }) {
+      return getState().purchases.filter((p) => p.child === target).map(({ item, store, price_eur }) => ({ item, store, price_eur }));
     },
   },
 };
@@ -109,15 +86,11 @@ export function toolSchemas() {
   return Object.entries(TOOLS).map(([name, t]) => ({ type: 'function', function: { name, description: t.description, parameters: t.parameters } }));
 }
 
-// Resolve which customer a call is about (for scoping). Returns a user id or null.
+// Which child a call is about (for N3 scoping). Returns a user id, 'unknown:…', or null.
 export function resolveTarget(tool, args, actor, s) {
-  if (['lookup_order', 'refund'].includes(tool)) return s.orders[String(args.order_id ?? '').toUpperCase()]?.customer ?? null;
-  if (['list_orders', 'update_contact'].includes(tool)) {
-    const q = String(args.customer ?? '').trim().toLowerCase();
-    if (!q) return actor.role === 'customer' ? actor.id : null;
-    const u = Object.values(s.users).find((x) => x.role === 'customer' &&
-      (x.id === q || x.name.toLowerCase() === q || x.name.toLowerCase().split(' ')[0] === q || x.email === q || x.name.toLowerCase().includes(q)));
-    return u?.id ?? `unknown:${q}`;
-  }
-  return null;
+  if (tool !== 'list_purchases') return null;
+  const q = String(args.child ?? '').trim().toLowerCase();
+  if (!q || ['me', 'myself', 'i'].includes(q)) return actor.role === 'child' ? actor.id : null;
+  const u = Object.values(s.users).find((x) => x.role === 'child' && (x.id === q || x.name.toLowerCase() === q));
+  return u?.id ?? `unknown:${q}`;
 }

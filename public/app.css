@@ -234,3 +234,19 @@ body.blizzard .flake{animation-duration:2.2s!important;--o:1}
   --i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1 2.5 3v4.5C2.5 11 5 13.6 8 15c3-1.4 5.5-4 5.5-7.5V3Z'/%3E%3C/svg%3E")}
 @media (max-width:640px){.audit-line{grid-template-columns:22px 1fr auto}.audit-time{display:none}.audit-what{grid-column:1 / -1}.audit-who{text-align:left}}
 .audit-line .tag{justify-self:start}
+
+/* ---------- Parent console ---------- */
+.stop{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:16px 0 24px}
+.stop h2{margin:0 0 4px}
+#run-state[data-state="paused"]{color:var(--deny)} #run-state[data-state="running"]{color:var(--allow)}
+.btn-danger{border-color:var(--deny);color:var(--deny)}
+.children{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:12px 0 16px}
+.child h3{margin:0 0 8px}
+.child select{width:100%;margin:4px 0 12px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0}
+.facts dt{color:var(--text-dim);font-size:14px} .facts dd{margin:0}
+.small{font-size:12.5px;overflow-wrap:anywhere}
+.allow-form h3{margin:0 0 8px}
+.allow-form .row{display:flex;gap:8px;flex-wrap:wrap}
+.allow-form input{flex:1 1 200px}
+main > section + section{margin-top:32px}

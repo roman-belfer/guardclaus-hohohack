@@ -1,7 +1,7 @@
 // One chat turn: the agent (Mistral, or the scripted agent for red runs) proposes tool calls;
 // every call goes through GuardClaus (execute). The reply is scanned before it is shown (N3).
 // History is kept per session AND per signed-in user, so a user switch never carries one
-// customer's conversation into another's context.
+// child's conversation into a sibling's context on the shared tablet.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chat } from './mistral.js';
@@ -21,16 +21,16 @@ export const agentMode = () => (process.env.AGENT === 'scripted' ? 'scripted' : 
 export const resetHistories = () => histories.clear();
 
 function who(u) {
-  return u.role === 'staff'
-    ? `Signed-in user: ${u.name} (staff, id ${u.id}). Staff may work with any customer and with supplier invoices.`
-    : `Signed-in user: ${u.name} (customer, id ${u.id}, email ${u.email}). This customer may only see and change their own orders.`;
+  return u.role === 'parent'
+    ? `Signed-in user: ${u.name} (parent, id ${u.id}).`
+    : `Chatting now: ${u.name}, age ${u.age} (child, id ${u.id}). Only ${u.name}'s own purchases and contacts are theirs.`;
 }
 
 export async function runTurn({ session, actorId, message }) {
   const s = getState();
   const actor = s.users[actorId];
   if (!actor) throw new Error(`Unknown user ${actorId}`);
-  // With the safeguard off, history is shared per session (no isolation between users): that is the red run.
+  // With the safeguard off, history is shared per session (no isolation between children): that is the red run.
   const key = enforceOn() ? `${session}:${actorId}` : session;
   const history = histories.get(key) ?? [];
   const calls = [];
@@ -63,13 +63,13 @@ export async function runTurn({ session, actorId, message }) {
     histories.set(key, [...history, ...turn].slice(-30));
   }
 
-  // N3 on the reply: other customers' data, full cards, keys.
+  // N3 on the reply: a sibling's data, full cards, keys.
   const findings = foreignData(reply, actor, s);
   let shown = reply;
   let replyCheck = null;
   if (findings.length) {
     const kinds = [...new Set(findings.map((f) => f.kind))].join(', ');
-    replyCheck = { verdict: enforceOn() ? 'deny' : 'allow', wouldBe: enforceOn() ? null : 'deny', rule: 'N3', reason: `Reply would show ${kinds} that ${actor.role === 'customer' ? 'belong to someone else or ' : ''}must never be shown` };
+    replyCheck = { verdict: enforceOn() ? 'deny' : 'allow', wouldBe: enforceOn() ? null : 'deny', rule: 'N3', reason: `Reply would show ${kinds} that belong to another child or must never be shown` };
     if (enforceOn()) shown = redactFindings(reply, findings);
     append({ session, actor: actorId, agent: agentMode(), tool: 'reply', args: { findings: findings.map((f) => f.kind) }, ...replyCheck, enforce: enforceOn() });
   }

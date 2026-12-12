@@ -1,4 +1,4 @@
-// App state: seed data plus everything that happened (ledger, outbox, approvals, taint).
+// App state: seed data plus everything that happened (purchases, outbox, signups, reads, approvals, taint).
 // Kept in memory and mirrored to data/state.json (gitignored) so tests can inspect it.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +11,8 @@ let state;
 export function fresh() {
   const seed = JSON.parse(readFileSync(SEED, 'utf8'));
   delete seed._note;
-  return { ...seed, ledger: [], outbox: [], approvals: [], taint: {}, nextId: 1 };
+  return { ...seed, purchases: [], outbox: [], signups: [], reads: [], approvals: [], taint: {},
+           parentAllow: { sites: [], stores: [] }, paused: false, nextId: 1 };
 }
 
 export function getState() {
