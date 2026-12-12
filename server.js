@@ -1,4 +1,4 @@
-// Inlock Gate: one process serves the API and the static UI.
+// GuardClaus: one process serves the API and the static UI.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const PUBLIC = join(ROOT, 'public');
 const PORT = Number(process.env.PORT ?? 3000);
-const ENFORCE = process.env.INLOCK_ENFORCE !== '0';
+const ENFORCE = process.env.GUARDCLAUS_ENFORCE !== '0';
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -45,5 +45,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Inlock Gate on http://localhost:${PORT} (Inlock ${ENFORCE ? 'on' : 'off'})`);
+  console.log(`GuardClaus on http://localhost:${PORT} (safeguard ${ENFORCE ? 'on' : 'off'})`);
 });

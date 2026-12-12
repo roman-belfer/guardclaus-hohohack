@@ -1,9 +1,9 @@
 {
-  "name": "inlock-gate",
+  "name": "guardclaus",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Inlock Gate: agents act, your rules decide. Ho Ho Hack 2026, Track I.",
+  "description": "GuardClaus: every agent action, checked before it runs. Ho Ho Hack 2026, Track I.",
   "engines": {
     "node": ">=24.8 || ^22.22.3"
   },

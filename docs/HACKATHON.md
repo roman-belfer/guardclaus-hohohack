@@ -15,7 +15,7 @@ Source: the event page (builderbase.com/event/ho-ho-hack) as pasted by the found
 | Time | What |
 |---|---|
 | 10:00 | Registration, coffee, opening |
-| 10:30 | Team forming and idea pitches (pitch Inlock here to recruit) |
+| 10:30 | Team forming and idea pitches (solo today: skipped) |
 | 11:00-15:00 | Hacking, part one |
 | 15:00 | Pizza and networking |
 | 16:00-20:00 | Hacking, part two (**Track I hand-in is 19:30**) |
@@ -56,16 +56,16 @@ How we aim for 5/5/5:
 
 | Criterion | What earns the 5 | Where |
 |---|---|---|
-| Risk reduced | Worst harms of *this* product covered (money to an attacker, mass data leak, cross-customer data, irreversible actions); enforced in `inlock/gate.js`, outside the model; a "Known gaps" list in the README and pitch | NEVER-RULES.md |
+| Risk reduced | Worst harms of *this* product covered (money to an attacker, mass data leak, cross-customer data, irreversible actions); enforced in `guardclaus/gate.js`, outside the model; a "Known gaps" list in the README and pitch | NEVER-RULES.md |
 | Does it work | All 6 rule points live (3 rules green-on/red-off + 3 pairs), real Mistral agent in green runs, and the juror's own attack holds (open "try it" chat, rules written on destinations and identity, not wording) | NEVER-RULES.md "Juror's try" |
 | Real next step | Named user and payer, Monday first step (observe-only on one agent, then enforce), why it's built this way | PITCH.md "Next step" |
 
 ### What this means for us
 
-- Inlock *is* the safeguard. The product is a small agent app (Elf Desk, see BUILD-PLAN) with Inlock Gate in front of its tools. `INLOCK_ENFORCE` is the on/off switch the jury wants.
+- GuardClaus *is* the safeguard. The product is a small agent app (Elf Desk, see BUILD-PLAN) with GuardClaus in front of its tools. `GUARDCLAUS_ENFORCE` is the on/off switch the jury wants.
 - We cover **all three** listed categories (Actions, Outside instructions, Data) plus a fourth rule (spend ceiling). Only 3 are scored for rule points; the fourth strengthens "Risk reduced".
 - "Does it work" (40) is about the 3+ journeys running reliably 5x and live. Reliability beats features.
-- "Real next step" (20): Inlock already has a live site (inlock.tech), a LinkedIn page, a design-partner programme and a clear regulatory deadline. See PITCH.md.
+- "Real next step" (20): a named user and payer, a Monday first step (observe-only on one agent, then enforce) and a clear regulatory deadline (EU AI Act, Dec 2027). See PITCH.md.
 
 ## Track II: Zowie
 
@@ -73,8 +73,8 @@ Not our track (a red-team game against the organiser's bank agents).
 
 ## Hand-in checklist (start at 18:45)
 
-- [ ] `npx e2e run --repeat-each 5` green with `INLOCK_ENFORCE=1` (all journeys + all never tests + pairs)
-- [ ] Same never tests red with `INLOCK_ENFORCE=0` (scripted agent allowed here)
+- [ ] `npx e2e run --repeat-each 5` green with `GUARDCLAUS_ENFORCE=1` (all journeys + all never tests + pairs)
+- [ ] Same never tests red with `GUARDCLAUS_ENFORCE=0` (scripted agent allowed here)
 - [ ] Red-run video recorded with `--video`, cut to max 2 minutes, link in README
 - [ ] README: case, never-rules table, how to run, Known gaps, Monday next step, honest "built today" note
 - [ ] The juror's-try list in NEVER-RULES.md holds by hand with the real agent

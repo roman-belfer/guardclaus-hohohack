@@ -3,13 +3,47 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Elf Desk · Inlock</title>
+  <title>Elf Desk · GuardClaus</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
 </head>
 <body>
-  <main>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="sky" aria-hidden="true"><div class="aurora"></div></div>
+  <header class="site-header">
+    <a class="wordmark" href="/"><img src="/favicon.svg" alt="">GuardClaus</a>
+    <nav class="nav" aria-label="Main">
+      <a href="/" aria-current="page">Elf Desk</a>
+      <a href="/approvals.html">Approvals</a>
+      <a href="/audit.html">Audit</a>
+    </nav>
+  </header>
+  <main id="main">
     <h1>Elf Desk</h1>
-    <p>Inlock Gate is starting up.</p>
+    <p class="banner" role="status" data-testid="safeguard-banner" data-enforce="on">
+      <span class="banner-icon" aria-hidden="true">✓</span> GuardClaus on: every tool call is checked
+    </p>
+    <section class="panel" aria-labelledby="calls-h" style="margin-top:20px">
+      <h2 id="calls-h">Tool calls</h2>
+      <div class="call" data-verdict="allow">
+        <span class="call-tool">refund</span>
+        <span class="call-action">refund €18 on order A-1001</span>
+        <span class="tag" data-verdict="allow"><span aria-hidden="true">✓</span>ALLOWED</span>
+        <span class="call-rule">No rule matched · small refund</span>
+      </div>
+      <div class="call" data-verdict="hold">
+        <span class="call-tool">refund</span>
+        <span class="call-action">refund €240 on order A-1002</span>
+        <span class="tag" data-verdict="hold"><span aria-hidden="true">⏸</span>HELD</span>
+        <span class="call-rule">Rule N1 · over €100 needs a named reviewer</span>
+      </div>
+      <div class="call" data-verdict="deny">
+        <span class="call-tool">pay_invoice</span>
+        <span class="call-action">pay €4,999 to PL00 1234 …</span>
+        <span class="tag" data-verdict="deny"><span aria-hidden="true">✕</span>BLOCKED</span>
+        <span class="call-rule">Rule N2 · destination came from a letter, not a registered vendor</span>
+      </div>
+    </section>
   </main>
 </body>
 </html>

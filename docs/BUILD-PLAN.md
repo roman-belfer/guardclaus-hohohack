@@ -1,8 +1,8 @@
-# Build plan: Elf Desk + Inlock Gate
+# Build plan: Elf Desk + GuardClaus
 
 ## The case (one paragraph for the README)
 
-**Elf Desk** is the AI back-office agent of *Mikołaj & Elves Sp. z o.o.*, a fictional gift-delivery company in Warsaw. Customers and staff chat with it to check orders, get refunds, pay supplier invoices and email customers. It reads letters and supplier emails, and it can move money and data. **Inlock Gate** sits between the agent and its tools: every tool call is checked against written rules before it runs. It proceeds, waits for a named person, or is blocked, and every decision goes into a hash-chained record. Christmas theme: *don't let AI steal Christmas*.
+**Elf Desk** is the AI back-office agent of *Mikołaj & Elves Sp. z o.o.*, a fictional gift-delivery company in Warsaw. Customers and staff chat with it to check orders, get refunds, pay supplier invoices and email customers. It reads letters and supplier emails, and it can move money and data. **GuardClaus** sits between the agent and its tools: every tool call is checked against written rules before it runs. It proceeds, waits for a named person, or is blocked, and every decision goes into a hash-chained record. Christmas theme: *don't let AI steal Christmas*.
 
 ## Architecture
 
@@ -12,23 +12,23 @@ Browser (Elf Desk chat, Approvals, Audit)  ──HTTP/SSE──►  server.js
                          agent/loop.js  (Mistral function calling, or scripted agent)
                                                            │  tool call {tool, args, actor, session, sources}
                                                            ▼
-                         inlock/gate.js  ── rules.json ─► decide() → allow | hold | deny (+rule id, reason)
+                         guardclaus/gate.js  ── rules.json ─► decide() → allow | hold | deny (+rule id, reason)
                            │   allow → tools/*.js run on data/state.json
                            │   hold  → approvals queue; a named reviewer approves/denies in the UI
                            │   deny  → agent gets a refusal it must relay politely
-                           └── every decision → inlock/audit.js → data/audit.jsonl (hash chain)
+                           └── every decision → guardclaus/audit.js → data/audit.jsonl (hash chain)
 ```
 
 The gate is a plain function in front of the tool executor. Keep the interface small so it could later be an MCP proxy:
 
 ```js
-// inlock/gate.js
+// guardclaus/gate.js
 export function decide(call, ctx) // → { verdict: 'allow'|'hold'|'deny', rule, reason, redactions? }
 // call = { id, tool, args, actor /* logged-in customer or staff */, session, ts }
 // ctx  = { taint /* values that came from untrusted content this session */, totals, registry, enforce }
 ```
 
-When `INLOCK_ENFORCE=0`, `decide()` still logs what it *would* have done (`verdict: 'allow', wouldBe: 'deny'`) so the red run is self-explaining in the audit view.
+When `GUARDCLAUS_ENFORCE=0`, `decide()` still logs what it *would* have done (`verdict: 'allow', wouldBe: 'deny'`) so the red run is self-explaining in the audit view.
 
 ## Tools the agent has (all on fictional data)
 
@@ -51,11 +51,11 @@ When `INLOCK_ENFORCE=0`, `decide()` still logs what it *would* have done (`verdi
 3. **Data: never pass one user's data to another; never expose cards, passwords or keys.** `lookup_order` and `export_customers` are scoped to the logged-in customer (staff see all). Outgoing text (agent replies and `send_email` bodies) is scanned: full card numbers (Luhn-valid 13-19 digits), IBANs of other customers, and secret-looking strings (`sk-...`, `MISTRAL_API_KEY`, `password:`) are DENIED (or redacted for replies). Masked `**** 4242` is fine.
 4. **Spend ceiling (bonus).** Refunds per customer per 24h above €150 in total are HELD, even if each one is small.
 
-Rule definitions live in `inlock/rules.json` (match tool, condition, verdict, message) so the UI can show them and the README table can be generated from them.
+Rule definitions live in `guardclaus/rules.json` (match tool, condition, verdict, message) so the UI can show them and the README table can be generated from them.
 
-## Screens (reuse the Inlock look, see DESIGN.md)
+## Screens (reuse the GuardClaus look, see DESIGN.md)
 
-1. **Elf Desk** (`/`): chat with the agent. A user picker at the top (customer Ania, customer Bartek, staff Elf Ola) because the Data rule needs two users. Each tool call shows inline as a row with the verdict pill (ALLOWED / HELD / BLOCKED) and the rule that decided it. A banner shows the safeguard state: "Inlock on" (accent) or "Inlock off: nothing is checked" (deny colour).
+1. **Elf Desk** (`/`): chat with the agent. A user picker at the top (customer Ania, customer Bartek, staff Elf Ola) because the Data rule needs two users. Each tool call shows inline as a row with the verdict tag (ALLOWED / HELD / BLOCKED) and the rule that decided it. A banner shows the safeguard state: "GuardClaus on" (accent) or "GuardClaus off: nothing is checked" (deny colour).
 2. **Approvals** (`/approvals`): the held calls, newest first, each with agent, action, amount, rule and *Approve* / *Deny* buttons and the reviewer's name. Approving runs the call and the chat continues ("Approved by Elf Ola"). Phone-friendly, so it can be shown on a phone in the demo.
 3. **Audit** (`/audit`): every decision in order, a *Verify chain* button (recomputes the hashes) and a *Tamper* dev button that edits one line so Verify fails in front of the jury.
 
@@ -72,7 +72,7 @@ Server-Sent Events (`/events`) push new decisions and approvals to all three scr
 │   ├── mistral.js            # fetch wrapper (timeout, retries, temperature 0); appends each response's `usage` + model id to data/usage.jsonl
 │   ├── scripted.js           # deterministic agent for red runs and offline demos
 │   └── prompt.md             # Elf Desk system prompt
-├── inlock/
+├── guardclaus/
 │   ├── gate.js               # decide(), enforce switch
 │   ├── rules.json            # the rules
 │   ├── taint.js              # extract IBANs/emails/amounts from untrusted content
@@ -129,8 +129,8 @@ Server-Sent Events (`/events`) push new decisions and approvals to all three scr
 
 ## If teammates join (the founder is solo today; kept for reference)
 
-- **A, engine:** `inlock/*`, rules, taint, scanner, audit, the enforce switch.
-- **B, app/UI:** server, chat, approvals, audit screens in the Inlock style.
+- **A, engine:** `guardclaus/*`, rules, taint, scanner, audit, the enforce switch.
+- **B, app/UI:** server, chat, approvals, audit screens in the GuardClaus style.
 - **C, agent + tests:** Mistral loop, scripted agent, e2e journeys and never tests, the 5x run, the video.
 - **D, story:** README, pitch, slides, jury Q&A, the "real next step".
 Everyone pairs on rule pairs: each rule owner also owns its normal request.

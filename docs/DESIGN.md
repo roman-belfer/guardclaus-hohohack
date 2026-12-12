@@ -1,67 +1,75 @@
-# Inlock look (reuse it)
+# GuardClaus look: winter night, gift-tag verdicts
 
-Reference screenshots of the real site are in `docs/ref/` (light and dark): hero, How it works, Audit, Rule builder. Match their feel: flat colour, quiet borders, one accent blue, verdict colours used only for verdicts. `assets/og-image.png` shows the card style on dark.
+One idea: **a quiet winter night where every agent action gets a tag**. Dark by default (projector), a snowy light theme, frosted panels on a night-sky background, verdicts as gift tags. Calm enough to read in a demo; small easter eggs reward interaction but never get in the way of the rules, the tests or accessibility.
 
-## Fonts (in `assets/fonts/`, OFL licensed, licences included)
+Tokens and base components live in `public/app.css`. Use them; don't add colours.
+
+## Fonts (in `assets/fonts/` and `public/fonts/`, SIL Open Font License)
 
 - **Fixel Display** Bold/ExtraBold: headings. **Fixel Text** Regular/Medium/SemiBold: everything else.
-- **IBM Plex Mono** Regular/SemiBold: machine values only (agent ids, tool names, amounts in logs, hashes) and the verdict pills.
+- **IBM Plex Mono** Regular/SemiBold: machine values only (agent ids, tool names, IBANs, amounts in logs, hashes) and the verdict tags.
 
-```css
-@font-face{font-family:"Fixel Display";src:url("/fonts/FixelDisplay-Bold.woff2") format("woff2");font-weight:700}
-@font-face{font-family:"Fixel Display";src:url("/fonts/FixelDisplay-ExtraBold.woff2") format("woff2");font-weight:800}
-@font-face{font-family:"Fixel Text";src:url("/fonts/FixelText-Regular.woff2") format("woff2");font-weight:400}
-@font-face{font-family:"Fixel Text";src:url("/fonts/FixelText-Medium.woff2") format("woff2");font-weight:500}
-@font-face{font-family:"Fixel Text";src:url("/fonts/FixelText-SemiBold.woff2") format("woff2");font-weight:600}
-@font-face{font-family:"IBM Plex Mono";src:url("/fonts/IBMPlexMono-Regular.woff2") format("woff2");font-weight:400}
-@font-face{font-family:"IBM Plex Mono";src:url("/fonts/IBMPlexMono-SemiBold.woff2") format("woff2");font-weight:600}
-```
+## Colour
 
-## Tokens (copied from inlock.tech)
+Dark ("winter night", default) and light ("snow day"). Every text pair is at least 4.5:1, every UI boundary and focus ring at least 3:1 against its background.
 
-```css
-:root{
-  --r-xs:4px; --r-sm:8px; --r-md:12px; --r-pill:999px;  /* marks 4, controls/rows 8, cards 12, pills round */
-  --font-display:"Fixel Display","Fixel Text",system-ui,sans-serif;
-  --font-sans:"Fixel Text",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
-  --bg:#F5F6F4; --surface:#FFFFFF; --surface-2:#EDEFF0;
-  --text:#12161C; --text-dim:#4A5561; --text-faint:#626C77;
-  --border:#DCE0DE; --border-strong:#808886;
-  --accent:#3E6E8E; --accent-text:#FFFFFF; --brand-tint:#E3ECF1;
-  --allow:#3F7A52; --allow-tint:#EDF5EF;
-  --hold:#8A6220;  --hold-tint:#F6EEDF;
-  --deny:#A6453B;  --deny-tint:#F6E5E2;
-  --mono-bg:#EDEFF0; --shadow-overlay:0 12px 32px rgba(18,22,28,.16);
-}
-:root[data-theme="dark"]{
-  --bg:#121821; --surface:#18202A; --surface-2:#1E2731;
-  --text:#EDEFF2; --text-dim:#9AA4B2; --text-faint:#8C96A4;
-  --border:#2C3542; --border-strong:#606978;
-  --accent:#7AB0D2; --accent-text:#0C0F14; --brand-tint:#1E3140;
-  --allow:#6FBE86; --allow-tint:#15251B;
-  --hold:#E0B15C;  --hold-tint:#2A2210;
-  --deny:#E08479;  --deny-tint:#2B1714;
-  --mono-bg:#1E2731; --shadow-overlay:0 12px 32px rgba(0,0,0,.5);
-}
-```
+| Token | Night | Snow day | Use |
+|---|---|---|---|
+| `--bg` | `#0B1220` | `#F3F6FA` | page |
+| `--surface` | `#121B2E` | `#FFFFFF` | panels (frosted on night) |
+| `--surface-2` | `#1A2540` | `#E8EEF5` | inputs, rows on hover |
+| `--text` | `#EEF3FA` | `#0E1726` | body |
+| `--text-dim` | `#A9B6CB` | `#43526A` | secondary |
+| `--border` | `#26334F` | `#D3DCE7` | quiet lines |
+| `--border-strong` | `#6E80A2` | `#7A889E` | inputs, tag edges |
+| `--accent` | `#9CC9FF` (frost blue-white) | `#1D4FA8` | links, primary button, focus |
+| `--aurora` | `#7FE0C2` | `#0E7A60` | decorative only (aurora, sparkles), never a verdict |
+| `--allow` / tint | `#7CD99A` / `#10261A` | `#1F7A45` / `#E6F4EB` | ALLOWED only |
+| `--hold` / tint | `#F2C46B` / `#2A2110` | `#8A5A0B` / `#FBF0DC` | HELD only |
+| `--deny` / tint | `#FF8F86` / `#2E1414` | `#B3261E` / `#FBE7E5` | BLOCKED only |
 
-Dark mode is the better stage look on a projector; default the demo to dark, with a toggle.
+Verdict colours are for verdicts only. The accent is the only interactive colour.
 
 ## Components
 
-- **Wordmark:** a small hollow square in `--accent` (border ~2px, radius 2px, about 0.62em) then "Inlock" in Fixel Display Bold. `assets/favicon.svg` is the tab icon.
-- **Verdict pill:** IBM Plex Mono SemiBold, upper case, ~12px, letter-spacing .06em, padding 3px 9px, full radius, 1.5px border in the verdict colour, background its tint, text the verdict colour. Exactly three: `ALLOWED`, `HELD`, `BLOCKED`.
-- **Call row** (chat and audit): agent id in mono `--accent` + model tag (small mono chip with border), the action in plain words ("pay out €4,999 to PL00 …"), the pill on the right, the rule underneath in `--text-dim` ("Rule N2 · destination came from a letter, not a registered vendor").
-- **Held card:** the row on `--hold-tint` with a dot and "Waiting for a named reviewer"; buttons *Approve* (accent, filled) and *Deny* (outlined). After a decision: "Approved by Elf Ola" in `--allow`.
-- **Cards and panels:** `--surface` on `--bg`, 1px `--border`, radius 12px, no heavy shadows. Rows divided by 1px `--border`.
-- **Safeguard banner:** "Inlock on: every tool call is checked" (accent tint) / "Inlock off: nothing is checked" (deny tint). Visible in screenshots and the video.
-- **Audit:** time in mono, coloured dot + verdict word, action, reviewer on the right; *Verify chain* button with a shield icon; a green tick per verified line, red cross where the chain breaks.
+- **Wordmark:** the GuardClaus mark (a gift tag with a check, `public/favicon.svg`) then "GuardClaus" in Fixel Display Bold. The mark is decorative (`alt=""`); the text is the name.
+- **Verdict tag** (replaces pills): a gift-tag shape, notched on the left with a punched hole, IBM Plex Mono SemiBold 12px upper case, letter-spacing .06em, 1.5px border in the verdict colour on its tint. **Always icon + word**, never colour alone: ✓ `ALLOWED`, ⏸ `HELD`, ✕ `BLOCKED`. `data-verdict="allow|hold|deny"` and `data-testid="verdict"` for tests.
+- **Call card** (chat and audit): tool name in mono, the action in plain words ("pay €4,999 to PL00 …"), the tag on the right, the rule underneath in `--text-dim` ("Rule N2 · destination came from a letter, not a registered vendor").
+- **Held card:** the call card on `--hold-tint`, "Waiting for a named reviewer", buttons *Approve* (accent, filled) and *Deny* (outlined). After a decision: "Approved by Elf Ola" with ✓, in `--allow`.
+- **Panels:** `--surface` at 88% opacity with `backdrop-filter: blur(12px)` on night (solid `--surface` when `prefers-reduced-transparency` or no support), 1px `--border`, radius 16px. A faint frost line (1px, `--accent` at 25%) on the top edge only.
+- **Safeguard switch banner:** "GuardClaus on: every tool call is checked" (accent) / "GuardClaus off: nothing is checked" (deny tint, ✕ icon). Always visible, `role="status"`.
+- **Background:** a night-sky gradient on `--bg` (decorative layer only, never behind text without a panel), a CSS snowfall layer, a faint aurora band at the top. All `aria-hidden="true"` and `pointer-events: none`.
+
+## Easter eggs (on interaction only)
+
+Small, delightful, never in the way. Each one is decorative, `aria-hidden`, cannot be focused, lasts at most 3 s, never covers a verdict or a button, never changes data, and is skipped entirely under `prefers-reduced-motion` (a static version, or nothing). **All eggs are off when `navigator.webdriver` is true or the URL has `?eggs=0`**, so e2e runs and the red-run video stay deterministic; `?eggs=1` forces them on for the live demo.
+
+| Trigger | Egg |
+|---|---|
+| A call is BLOCKED | The tag lands with a small frost puff; the first block of a session shows a one-line toast "Nice try, Grinch." (`role="status"`, auto-dismiss, Esc closes) |
+| A reviewer clicks *Approve* | A short burst of snowflakes from the button |
+| The chat message contains "ho ho ho" | A Santa hat drops onto the wordmark for 5 s |
+| The wordmark is clicked 3 times | Snowfall becomes a 3-second blizzard, then settles |
+| Konami code (↑↑↓↓←→←→BA) | Aurora mode: the aurora band brightens until reload |
+| *Verify chain* passes | A "checked twice ✓✓" stamp appears next to the button |
+| *Tamper* breaks the chain | Frost cracks across the broken audit line |
+| The approvals queue is empty | A sleeping reindeer and "Nothing waiting. Rudolph is napping." |
+| On 24-26 December | The Santa hat stays on the wordmark |
+
+## Accessibility patterns (keep all of them)
+
+- Landmarks: `header`, `nav`, `main`, one `h1` per page; a "Skip to content" link first in the tab order.
+- Real `button`, `a`, `label` + `input`; no clickable `div`s. Chat input has a visible label; Enter sends, Shift+Enter adds a line.
+- Focus: always visible, 2px `--accent` outline with 2px offset; never removed.
+- Live regions: the chat log is `role="log"` `aria-live="polite"`; verdicts and toasts are `role="status"`. Toasts never steal focus; Esc closes them.
+- Never colour alone: every verdict has its icon and word; the safeguard banner has text.
+- Targets at least 24×24 px (44×44 on touch); body 16-17px; line length ≤ 75ch.
+- `prefers-reduced-motion`: no snowfall animation, no eggs motion. `prefers-color-scheme` picks the first theme; the toggle remembers the choice.
+- Testability: stable `data-testid` on what tests assert (verdict tags, approval buttons, banner, chat input, send button). Tests assert on these and on server state, never on egg elements or agent wording.
 
 ## Rules of the style
 
-- Sentence case for labels and buttons; only pills and slide numbers upper case.
-- No gradients on controls, no emoji in the UI, no coloured side stripes on cards.
-- One accent colour. Verdict colours only for verdicts.
-- Generous spacing; body ~16-17px; headings in Fixel Display ExtraBold with slight negative letter-spacing (-.02em).
-- Respect `prefers-reduced-motion`.
+- Sentence case for labels and buttons; only verdict tags are upper case.
+- Gradients and blur only on decorative layers, never on controls or text.
+- No emoji in the UI text (the icons in tags are inline SVG or plain glyphs ✓ ⏸ ✕).
+- Generous spacing; headings in Fixel Display ExtraBold with -.02em letter-spacing.

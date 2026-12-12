@@ -1,9 +1,9 @@
 ---
-name: inlock-hackathon
-description: Context for building Inlock Gate at Ho Ho Hack (Warsaw, 12 Dec 2026, Track I AGENTIC AI × E2E: build an agent with a safeguard, prove it with e2e tests, jurors try their own attack live). Use for any work in this repo: planning, coding the gate, agent, UI or e2e tests, writing the README, preparing the pitch or the hand-in, or answering questions about Inlock, the hackathon rules or deadlines.
+name: guardclaus-hackathon
+description: Context for building GuardClaus at Ho Ho Hack (Warsaw, 12 Dec 2026, Track I AGENTIC AI × E2E: build an agent with a safeguard, prove it with e2e tests, jurors try their own attack live). Use for any work in this repo: planning, coding the gate, agent, UI or e2e tests, writing the README, preparing the pitch or the hand-in, or answering questions about GuardClaus, the hackathon rules or deadlines.
 ---
 
-# Inlock @ Ho Ho Hack
+# GuardClaus @ Ho Ho Hack
 
 Read `CLAUDE.md` at the repo root first, then the file in `docs/` that matches the task:
 
@@ -11,7 +11,7 @@ Read `CLAUDE.md` at the repo root first, then the file in `docs/` that matches t
 - What to build, architecture, hour plan, cut lines: `docs/BUILD-PLAN.md`
 - Journeys, "never" rules, pairs, test matrix: `docs/NEVER-RULES.md`
 - Product story, honest claims, EU stack: `docs/PRODUCT.md`
-- Look and components (tokens, fonts in `assets/fonts/`, screenshots in `docs/ref/`): `docs/DESIGN.md`
+- Look and components (tokens, fonts in `assets/fonts/`): `docs/DESIGN.md`
 - Pitch, demo script, video, jury Q&A: `docs/PITCH.md`
 - Submission form answers (15 fields): `SUBMISSION.md`
 

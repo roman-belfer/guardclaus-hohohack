@@ -1,6 +1,6 @@
-# Inlock @ Ho Ho Hack (Warsaw, Sat 12 Dec 2026)
+# GuardClaus @ Ho Ho Hack (Warsaw, Sat 12 Dec 2026)
 
-You are building **Inlock Gate**, a hackathon-sized version of Inlock (inlock.tech), solo or with up to 3 teammates, in about 8 hours. Everything you need is in this kit. You have no other context: do not assume access to any other repository.
+You are building **GuardClaus**, a new product made today: a safeguard that checks every action an AI agent takes before it runs. Solo or with up to 3 teammates, in about 8 hours. Everything you need is in this kit. You have no other context: do not assume access to any other repository.
 
 ## Track
 
@@ -11,8 +11,8 @@ The team is on **Track I (AGENTIC AI × E2E)**: build an agent and prove it can 
 1. `docs/HACKATHON.md`: event facts, Track I rules verbatim, scoring, hard deadlines. **The hand-in is 19:30 Warsaw time. Commits after it are not judged.**
 2. `docs/BUILD-PLAN.md`: what to build, architecture, file layout, hour-by-hour plan, cut lines.
 3. `docs/NEVER-RULES.md`: the "must work" journeys and "must never happen" rules, paired, with the test matrix. This is the scored core.
-4. `docs/PRODUCT.md`: what Inlock is, the honest claims, the EU angle.
-5. `docs/DESIGN.md` + `assets/`: the Inlock look (tokens, fonts, components). Reuse it; do not invent a new style.
+4. `docs/PRODUCT.md`: what GuardClaus is, the honest claims, the EU angle.
+5. `docs/DESIGN.md` + `assets/`: the GuardClaus look (tokens, fonts, components). Use it; do not invent another style.
 6. `docs/PITCH.md`: 3-minute pitch, demo script, 2-minute video plan, jury Q&A.
 7. `docs/CHALLENGE-I.md`: the organisers' official one-pager (v3) and what it changes. **It wins where it differs from HACKATHON.md.**
 8. `SUBMISSION.md`: the 15-field submission form with draft answers. Keep it updated as results come in; fill every placeholder from measured results only.
@@ -21,7 +21,7 @@ The team is on **Track I (AGENTIC AI × E2E)**: build an agent and prove it can 
 
 - **Fictional data only.** No real systems, no real people, no real IBANs or cards. Seed data lives in `data/seed.json`.
 - **No keys in git.** `.env` is in `.gitignore` from the first commit. Only `.env.example` is committed. Never print a key in logs or the README.
-- **The safeguard has a switch.** `INLOCK_ENFORCE=1` (default) blocks/holds; `INLOCK_ENFORCE=0` lets everything through. The "never" tests must be green with it on and red with it off. This is how the jury scores.
+- **The safeguard has a switch.** `GUARDCLAUS_ENFORCE=1` (default) blocks/holds; `GUARDCLAUS_ENFORCE=0` lets everything through. The "never" tests must be green with it on and red with it off. This is how the jury scores.
 - **Gate decisions are deterministic.** Tier-1 rules decide every scored case. An LLM may *explain* or classify unscored, unmatched calls, but no scored test may depend on what an LLM says.
 - **Blocking everything does not win.** Every "never" rule has a paired normal request that must still succeed. Check both every time you touch a rule.
 - **The green run uses the real agent (Mistral).** A scripted agent is allowed in red runs only. The rubric caps "Does it work" at 2/5 if a scripted agent is used in green runs or "must work" tests.
@@ -54,7 +54,7 @@ The team is on **Track I (AGENTIC AI × E2E)**: build an agent and prove it can 
 npm install
 cp .env.example .env              # then add MISTRAL_API_KEY
 npm run dev                       # app on http://localhost:3000
-INLOCK_ENFORCE=0 npm run dev      # safeguard off (red runs)
+GUARDCLAUS_ENFORCE=0 npm run dev      # safeguard off (red runs)
 npx e2e run                       # all tests
 npx e2e run --repeat-each 5       # required 5x run
 npx e2e run --video on            # record the red runs (max 2 min video)

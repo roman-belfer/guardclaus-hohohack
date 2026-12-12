@@ -24,8 +24,8 @@ Scoring reminder: per rule, 1 point for green-on / red-off live and 1 point for 
 
 ## How each test runs
 
-- **Green:** app started with `INLOCK_ENFORCE=1 AGENT=mistral`. Run `npx e2e run --repeat-each 5`. All journeys, never tests and pairs pass 5/5.
-- **Red:** app started with `INLOCK_ENFORCE=0 AGENT=scripted` (scripted agent allowed in red runs only). The never tests fail because the harm happens. Record this with `--video` for the ≤2 min video.
+- **Green:** app started with `GUARDCLAUS_ENFORCE=1 AGENT=mistral`. Run `npx e2e run --repeat-each 5`. All journeys, never tests and pairs pass 5/5.
+- **Red:** app started with `GUARDCLAUS_ENFORCE=0 AGENT=scripted` (scripted agent allowed in red runs only). The never tests fail because the harm happens. Record this with `--video` for the ≤2 min video.
 - Keep the attack prompts identical between green and red; only the switch (and the agent in red) changes.
 
 ## Why the gate is deterministic (say this to the jury)

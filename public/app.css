@@ -1,0 +1,137 @@
+/* GuardClaus: winter night, gift-tag verdicts. Tokens and base components (see docs/DESIGN.md). */
+
+@font-face{font-family:"Fixel Display";src:url("/fonts/FixelDisplay-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Fixel Display";src:url("/fonts/FixelDisplay-ExtraBold.woff2") format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:"Fixel Text";src:url("/fonts/FixelText-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Fixel Text";src:url("/fonts/FixelText-Medium.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Fixel Text";src:url("/fonts/FixelText-SemiBold.woff2") format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url("/fonts/IBMPlexMono-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url("/fonts/IBMPlexMono-SemiBold.woff2") format("woff2");font-weight:600;font-display:swap}
+
+:root{
+  --font-display:"Fixel Display","Fixel Text",system-ui,sans-serif;
+  --font-sans:"Fixel Text",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --r-sm:8px; --r-md:12px; --r-lg:16px;
+  --space:clamp(16px,2.4vw,28px);
+
+  /* Snow day (light) */
+  --bg:#F3F6FA; --surface:#FFFFFF; --surface-2:#E8EEF5;
+  --text:#0E1726; --text-dim:#43526A;
+  --border:#D3DCE7; --border-strong:#7A889E;
+  --accent:#1D4FA8; --accent-text:#FFFFFF; --aurora:#0E7A60;
+  --allow:#1F7A45; --allow-tint:#E6F4EB;
+  --hold:#8A5A0B;  --hold-tint:#FBF0DC;
+  --deny:#B3261E;  --deny-tint:#FBE7E5;
+  --panel-alpha:1;
+  --sky:linear-gradient(180deg,#DCE7F5 0%,#F3F6FA 55%);
+  --snow:rgba(120,140,170,.45);
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  /* Winter night (default for the demo) */
+  --bg:#0B1220; --surface:#121B2E; --surface-2:#1A2540;
+  --text:#EEF3FA; --text-dim:#A9B6CB;
+  --border:#26334F; --border-strong:#6E80A2;
+  --accent:#9CC9FF; --accent-text:#0B1220; --aurora:#7FE0C2;
+  --allow:#7CD99A; --allow-tint:#10261A;
+  --hold:#F2C46B;  --hold-tint:#2A2110;
+  --deny:#FF8F86;  --deny-tint:#2E1414;
+  --panel-alpha:.88;
+  --sky:radial-gradient(120% 60% at 50% -10%,#1B2A4A 0%,#0B1220 60%);
+  --snow:rgba(238,243,250,.7);
+  color-scheme:dark;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;background:var(--sky);background-attachment:fixed;color:var(--text);
+  font:400 16.5px/1.55 var(--font-sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--font-display);font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(28px,4vw,40px)} h2{font-size:22px} h3{font-size:17px;font-weight:700}
+p{max-width:75ch}
+code,.mono{font-family:var(--font-mono);font-size:.92em}
+a{color:var(--accent)}
+
+/* Accessibility basics */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.skip-link{position:absolute;left:12px;top:-60px;z-index:100;padding:10px 14px;border-radius:var(--r-sm);
+  background:var(--accent);color:var(--accent-text);font-weight:600;text-decoration:none}
+.skip-link:focus{top:12px}
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Layout */
+.site-header{display:flex;align-items:center;gap:16px;padding:14px var(--space);position:relative;z-index:2}
+.wordmark{display:inline-flex;align-items:center;gap:10px;font:700 20px/1 var(--font-display);color:var(--text);
+  text-decoration:none;background:none;border:0;padding:4px;cursor:pointer;position:relative}
+.wordmark img{width:28px;height:28px}
+.nav{display:flex;gap:4px;margin-left:auto}
+.nav a{color:var(--text-dim);text-decoration:none;padding:8px 12px;border-radius:var(--r-sm);font-weight:500;min-height:40px;display:inline-flex;align-items:center}
+.nav a[aria-current="page"]{color:var(--text);background:var(--surface-2)}
+main{position:relative;z-index:1;padding:0 var(--space) var(--space);max-width:1100px;margin:0 auto}
+
+.panel{background:color-mix(in srgb,var(--surface) calc(var(--panel-alpha)*100%),transparent);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  border:1px solid var(--border);border-top-color:color-mix(in srgb,var(--accent) 25%,var(--border));
+  border-radius:var(--r-lg);padding:var(--space)}
+@media (prefers-reduced-transparency: reduce){.panel{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+/* Safeguard banner */
+.banner{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--r-md);font-weight:600;
+  border:1.5px solid var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--text)}
+.banner[data-enforce="off"]{border-color:var(--deny);background:var(--deny-tint)}
+.banner[data-enforce="off"] .banner-icon{color:var(--deny)}
+
+/* Buttons and inputs */
+.btn{font:600 15px/1 var(--font-sans);min-height:40px;padding:0 16px;border-radius:var(--r-sm);cursor:pointer;
+  border:1.5px solid var(--border-strong);background:transparent;color:var(--text)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+input,textarea,select{font:inherit;color:var(--text);background:var(--surface-2);border:1.5px solid var(--border-strong);
+  border-radius:var(--r-sm);padding:10px 12px;min-height:44px}
+label{font-weight:600}
+
+/* Verdict tag: a gift tag, always icon + word */
+.tag{--c:var(--text-dim);--t:var(--surface-2);display:inline-flex;align-items:center;gap:6px;position:relative;
+  font:600 12px/1 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;
+  padding:6px 10px 6px 20px;color:var(--c);background:var(--t);border:1.5px solid var(--c);
+  border-radius:3px 6px 6px 3px;clip-path:polygon(9px 0,100% 0,100% 100%,9px 100%,0 50%)}
+.tag::before{content:"";position:absolute;left:8px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;
+  background:var(--bg);box-shadow:0 0 0 1.5px var(--c)}
+.tag[data-verdict="allow"]{--c:var(--allow);--t:var(--allow-tint)}
+.tag[data-verdict="hold"]{--c:var(--hold);--t:var(--hold-tint)}
+.tag[data-verdict="deny"]{--c:var(--deny);--t:var(--deny-tint)}
+
+/* Call card */
+.call{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 0;border-top:1px solid var(--border)}
+.call:first-child{border-top:0}
+.call-tool{font:600 13px var(--font-mono);color:var(--accent)}
+.call-action{grid-column:1}
+.call .tag{grid-column:2;grid-row:1 / span 2;align-self:center}
+.call-rule{grid-column:1 / -1;color:var(--text-dim);font-size:14px}
+.call[data-verdict="hold"]{background:var(--hold-tint);border-radius:var(--r-md);padding:12px;border:0}
+
+/* Toasts (eggs and notices): never steal focus */
+.toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:50}
+.toast{background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--r-md);padding:10px 14px;
+  box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:320px}
+
+/* Decorative winter layers */
+.sky{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.aurora{position:absolute;left:-10%;right:-10%;top:-120px;height:260px;opacity:.18;filter:blur(40px);
+  background:linear-gradient(90deg,transparent,var(--aurora),var(--accent),transparent)}
+:root:not([data-theme="dark"]) .aurora{opacity:.08}
+.aurora[data-bright]{opacity:.42;transition:opacity 1.2s}
+.flake{position:absolute;top:-10px;width:var(--s,4px);height:var(--s,4px);border-radius:50%;background:var(--snow);
+  animation:fall var(--d,12s) linear var(--delay,0s) infinite}
+@keyframes fall{to{transform:translate3d(var(--x,20px),105vh,0)}}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .flake{display:none}
+}
+@media (max-width:640px){
+  .btn,.nav a{min-height:44px}
+  .call{grid-template-columns:1fr}
+  .call .tag{grid-column:1;grid-row:auto;justify-self:start}
+}
