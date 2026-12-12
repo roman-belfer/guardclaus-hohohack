@@ -114,6 +114,8 @@ label{font-weight:600}
   --icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='2' y='1.5' width='2' height='7' rx='.6'/%3E%3Crect x='6' y='1.5' width='2' height='7' rx='.6'/%3E%3C/svg%3E")}
 .tag[data-verdict="deny"]{--c:var(--deny);--t:var(--deny-tint);
   --icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 2 8 8M8 2 2 8' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E")}
+.tag[data-verdict="stopped"],.tag[data-verdict="answer"]{--c:var(--text-dim);--t:var(--surface-2);
+  --icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 5h6' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E")}
 .call[data-verdict="hold"] .tag::before{background:var(--hold-tint)}
 
 /* Call card */
@@ -282,6 +284,10 @@ body[data-page="desk"]{
   --kid-red:#D9433B; --kid-green:#1F8A5B; --kid-gold:#B7791F;
   font-size:18px;
 }
+/* The warm sky covers the whole window (html, not body), so no other colour shows at the
+   bottom, on tall screens or when the Mac bounces past the end. */
+html:has(body[data-page="desk"]){background:linear-gradient(180deg,#E3F0FF 0%,#FFF9F2 45%,#FFEBD6 100%) fixed;min-height:100%;overscroll-behavior:none}
+body[data-page="desk"]{background:transparent}
 /* The chat fills the height left under the header; only the conversation scrolls. */
 body[data-page="desk"]{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 body[data-page="desk"] main{flex:1;min-height:0;width:100%;max-width:860px;display:flex;flex-direction:column;padding-bottom:clamp(10px,2vw,20px)}

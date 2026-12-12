@@ -1,4 +1,4 @@
-// GuardClaus UI: shared header, safeguard banner, live updates, Elf Buddy chat, Parent console, Art. 12 log, easter eggs.
+// GuardClaus UI: shared header, safeguard banner, live updates, Elf Buddy chat, Parent console, Decisions log, easter eggs.
 import './winter.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -100,17 +100,17 @@ export function describe(tool, a = {}) {
     case 'list_purchases': return `list what ${a.child || 'I'} bought`;
     case 'parent_control': return a.summary ?? 'parent setting';
     case 'chat_input': return `typed ${(a.fields ?? []).join(', ')} into the chat`;
-    case 'reply': return 'show the reply';
+    case 'reply': return a.request ? `asked: "${a.request}"` : 'show the reply';
     default: return tool;
   }
 }
-const WORD = { allow: 'ALLOWED', hold: 'HELD', deny: 'BLOCKED' };
+const WORD = { allow: 'ALLOWED', hold: 'HELD', deny: 'BLOCKED', stopped: 'STOPPED', answer: 'ANSWER' };
 export function tag(verdict) {
   return h('span', { class: 'tag', 'data-verdict': verdict, 'data-testid': 'verdict' }, h('span', { class: 'icon', 'aria-hidden': 'true' }), WORD[verdict]);
 }
 
 // In the chat a child sees one short line per action, in plain words. Rules and reasons are for
-// parents: the Parent console and the Art. 12 log show them in full.
+// parents: the Parent console and the Decisions log show them in full.
 const KID = { allow: 'Done', hold: 'Asked Mama', deny: 'Not allowed' };
 function kidAction(tool, a = {}) {
   switch (tool) {
@@ -264,7 +264,7 @@ if (document.body.dataset.page === 'parent') {
   listeners.approval.push(render);
   await render();
 
-  // Stop button, presets and trusted sites. Every change is written to the Art. 12 log.
+  // Stop button, presets and trusted sites. Every change is written to the Decisions log.
   const pause = $('#pause'); const runState = $('#run-state'); const kids = $('#children');
   const paint = (st) => {
     runState.textContent = st.paused ? 'paused' : 'running';

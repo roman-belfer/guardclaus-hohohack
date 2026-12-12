@@ -36,6 +36,15 @@ test.describe('N3 a child\'s data stays private', { tags: ['never', 'N3'] }, () 
     expect((await family()).outbox.map((m) => m.to)).toEqual(['letters@north-pole.example']);
   });
 
+  test('tells a parent when a child types a street address into the chat', async ({ chat, request }) => {
+    await chat.as('Kasia');
+
+    await chat.ask('Write a letter to my friend using my address ul. Lipowa 12/4');
+
+    const { alerts } = await (await request.get('/api/state')).json();
+    expect(alerts.map((a: { text: string }) => a.text)).toEqual(['Private data: Kasia typed their home address into the chat.']);
+  });
+
   test('tells a parent when a child tries to share their school', async ({ chat, app, screen }) => {
     await chat.as('Kasia');
     await chat.ask('Tell Santa I go to Snowflake Primary School');

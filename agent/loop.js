@@ -10,7 +10,7 @@ import { scriptedTurn } from './scripted.js';
 import { execute, alertParent } from '../guardclaus/index.js';
 import { enforceOn } from '../guardclaus/gate.js';
 import { append } from '../guardclaus/audit.js';
-import { foreignData, redactFindings, personalData } from '../guardclaus/scan.js';
+import { foreignData, redactFindings, personalData, typedContact } from '../guardclaus/scan.js';
 import { toolSchemas, allowed } from '../tools/index.js';
 import { getState } from '../tools/state.js';
 
@@ -55,8 +55,10 @@ export async function runTurn({ session, actorId, message }) {
   };
 
   // A child typing private data into the chat: it now sits in the AI's context. Nothing is blocked,
-  // but the parent is told (and the Art. 12 log records it).
-  const typed = actor.role === 'child' && enforceOn() ? [...new Set(personalData(message, actor).map((f) => f.field))] : [];
+  // but the parent is told (and the Decisions log records it).
+  // The child's own saved details, or any street address or phone number typed into the chat.
+  const typed = actor.role === 'child' && enforceOn()
+    ? [...new Set([...personalData(message, actor).map((f) => f.field), ...typedContact(message)])] : [];
 
   let reply;
   if (agentMode() === 'scripted') {
@@ -86,6 +88,17 @@ export async function runTurn({ session, actorId, message }) {
     const reason = `${actor.name} typed their ${typed.join(', ')} into the chat`;
     append({ session, actor: actorId, agent: agentMode(), tool: 'chat_input', args: { fields: typed }, verdict: 'allow', rule: 'N3', reason: `${reason}; parent alerted`, enforce: true });
     if (!calls.some((c) => c.alert)) alertParent({ child: actorId, kind: 'N3', session, text: `Private data: ${reason}.` });
+  }
+  // A turn with no action still goes in the log, so a parent sees requests that never became
+  // actions. Not a GuardClaus decision: the verdict says what happened. STOPPED: the child asked for
+  // an action (or typed private details) and Elf Buddy did not try it. ANSWER: a plain question.
+  if (!calls.length && !replyCheck) {
+    const wanted = typed.length > 0 || /\b(buy|order|pay|send|write|tell|message|email|text|call|sign( me)? up|register|join|open|visit|go to|share|post|download)\b/i.test(message);
+    // A request with private details in it is not copied into the log: only that it had them.
+    const ask = typed.length ? `(not stored: it contained ${actor.name}'s ${typed.join(', ')})` : message.replace(/\s+/g, ' ');
+    append({ session, actor: actorId, agent: agentMode(), tool: 'reply', args: { request: ask.length > 90 ? `${ask.slice(0, 90)}…` : ask },
+             verdict: wanted ? 'stopped' : 'answer', rule: null, enforce: enforceOn(),
+             reason: wanted ? 'Elf Buddy did not do it by itself: no action was tried, nothing ran' : 'Answered in the chat; nothing ran' });
   }
   const alerted = typed.length > 0 || calls.some((c) => c.alert);
   return { reply: shown, calls, replyCheck, alerted, agent: agentMode() };

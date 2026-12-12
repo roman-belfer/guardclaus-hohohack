@@ -33,7 +33,7 @@ export async function turn({ system, history, message, tools, run, maxSteps }) {
     const text = res.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
     if (!uses.length) return { reply: text, added };
     // all results for one assistant turn go back in a single user message
-    const results = { role: 'user', content: uses.map((u) => ({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(run(u.name, u.input ?? {})) })) };
+    const results = { role: 'user', content: await Promise.all(uses.map(async (u) => ({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(await run(u.name, u.input ?? {})) }))) };
     messages.push(results); added.push(results);
   }
   return { reply: null, added };

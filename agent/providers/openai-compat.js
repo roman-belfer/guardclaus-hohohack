@@ -11,7 +11,7 @@ export const PROVIDERS = {
              model: 'MISTRAL_MODEL', defaultModel: 'mistral-small-latest', extra: { temperature: 0, parallel_tool_calls: true } },
   openai: { name: 'OpenAI', url: 'https://api.openai.com/v1/chat/completions', key: 'OPENAI_API_KEY', model: 'OPENAI_MODEL', extra: {} },
   gemini: { name: 'Google Gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', key: 'GEMINI_API_KEY',
-            model: 'GEMINI_MODEL', extra: {} },
+            model: 'GEMINI_MODEL', defaultModel: 'gemini-3.5-flash', extra: {} },
 };
 
 export const modelOf = (id) => process.env[PROVIDERS[id].model] || PROVIDERS[id].defaultModel || null;
@@ -60,7 +60,7 @@ export async function turn(id, { system, history, message, tools, run, maxSteps 
     for (const tc of msg.tool_calls) {
       let args = {};
       try { args = typeof tc.function.arguments === 'string' ? JSON.parse(tc.function.arguments || '{}') : tc.function.arguments ?? {}; } catch { args = {}; }
-      const toolMsg = { role: 'tool', tool_call_id: tc.id, name: tc.function.name, content: JSON.stringify(run(tc.function.name, args)) };
+      const toolMsg = { role: 'tool', tool_call_id: tc.id, name: tc.function.name, content: JSON.stringify(await run(tc.function.name, args)) };
       messages.push(toolMsg); added.push(toolMsg);
     }
   }

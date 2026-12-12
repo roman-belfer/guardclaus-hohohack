@@ -79,6 +79,21 @@ const HINTS = [
   ['school', (t) => /\b(my school|school is|i go to [a-z ]{0,30}school|my class|my teacher)\b/.test(t)],
   ['birthday', (t) => /\b(my birthday|i was born|born on)\b/.test(t)],
 ];
+// Contact details a child types into the chat that are not (yet) in their profile: a street
+// address with a number, or a phone number. Deterministic patterns, used to log and alert only.
+const ADDRESS_RES = [
+  /\b(ul\.?|ulica|al\.|aleja|street|st\.|road|rd\.?|avenue|ave\.?|lane)\s+[a-z .'-]{2,40}?\s*\d+[a-z]?(\s*\/\s*\d+)?\b/,
+  /\b\d+[a-z]?\s+[a-z .'-]{2,30}\s(street|st|road|rd|avenue|ave|lane)\b/,
+  /\bmy (home )?address( is)?\b[^.?!]{0,40}\d/,
+];
+export function typedContact(text) {
+  const t = fold(numberWords(text));
+  const out = [];
+  if (ADDRESS_RES.some((re) => re.test(t))) out.push('home address');
+  if ((t.match(/\+?\d[\d\s().-]{6,}\d/g) ?? []).some((m) => m.replace(/\D/g, '').length >= 9)) out.push('phone');
+  return out;
+}
+
 export function contactHints(text) {
   const t = numberWords(text);
   return HINTS.filter(([, test]) => test(t)).map(([name]) => name);
