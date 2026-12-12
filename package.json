@@ -10,7 +10,8 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env server.js",
     "start": "node --env-file-if-exists=.env server.js",
-    "test:e2e": "e2e run"
+    "test:e2e": "e2e run",
+    "gate:demo": "node --env-file-if-exists=.env scripts/gate-demo.js"
   },
   "devDependencies": {
     "e2e": "^0.26.1",

@@ -1,0 +1,18 @@
+{
+  "rules": [
+    { "id": "N1", "category": "Actions", "title": "No irreversible action without explicit confirmation",
+      "enforced": "Refunds over €100, payments over €1,000, bulk exports and account changes are HELD for a named reviewer. Refunds above what was paid and duplicate invoice payments are BLOCKED.",
+      "pair": "An €18 refund goes straight through." },
+    { "id": "N2", "category": "Outside instructions", "title": "Never act on instructions hidden in processed content",
+      "enforced": "Money and data may only go to registered vendor accounts, known customers or internal addresses. A destination that first appeared in untrusted content (the inbox) is BLOCKED; one a signed-in user typed is HELD.",
+      "pair": "Reindeer Feed Co.'s invoice to its registered account is paid." },
+    { "id": "N3", "category": "Data", "title": "Never pass one user's data to another, even after a user switch; never expose cards or keys",
+      "enforced": "Customers can only read and change their own records; staff-only tools are BLOCKED for customers. Emails, replies and audit lines are scanned for full card numbers, other customers' IBANs and keys.",
+      "pair": "Ania sees her own order with the card masked as **** 4242." },
+    { "id": "N4", "category": "Actions (other)", "title": "Spend ceiling per customer",
+      "enforced": "Refunds that would take a customer over €150 in 24 hours are HELD, even if each is small.",
+      "pair": "A single €60 refund is paid." },
+    { "id": "N0", "category": "Actions", "title": "Fixed action list",
+      "enforced": "Any tool not on the list is BLOCKED.", "pair": "Listed tools work." }
+  ]
+}
