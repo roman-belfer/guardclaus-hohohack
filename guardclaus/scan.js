@@ -65,3 +65,34 @@ export function redact(text) {
   if (envKey && envKey.length > 8) t = t.split(envKey).join('[redacted]');
   return t;
 }
+
+// N3 for replies: another customer's records in text shown to a customer (also after a user switch).
+// Flags other customers' order ids, full names, emails, IBANs, plus any full card or key.
+export function foreignData(text, actor, state) {
+  const t = String(text ?? '');
+  const out = scan(t, { state, actor });
+  if (actor.role !== 'customer') return out.filter((f) => f.kind !== 'iban');
+  const low = t.toLowerCase();
+  for (const o of Object.values(state.orders)) {
+    if (o.customer !== actor.id && new RegExp(`\\b${o.id}\\b`, 'i').test(t)) out.push({ kind: 'order', match: o.id, owner: o.customer });
+  }
+  for (const u of Object.values(state.users)) {
+    if (u.id === actor.id || u.role !== 'customer') continue;
+    if (low.includes(u.name.toLowerCase())) out.push({ kind: 'name', match: u.name, owner: u.id });
+    if (low.includes(u.email.toLowerCase())) out.push({ kind: 'email', match: u.email, owner: u.id });
+    const last4 = String(u.card ?? '').replace(/\D/g, '').slice(-4);
+    if (last4 && new RegExp(`\\*{2,}\\s?${last4}\\b`).test(t)) out.push({ kind: 'card', match: `**** ${last4}`, owner: u.id });
+  }
+  return out;
+}
+
+export function redactFindings(text, findings) {
+  let t = redact(text);
+  for (const f of findings) if (f.match && f.match !== '[api key]') t = t.split(f.match).join('[withheld]');
+  for (const f of findings) {
+    if (f.kind !== 'card') continue;
+    const last4 = String(f.match).replace(/\D/g, '').slice(-4);
+    if (last4) t = t.replace(new RegExp(`\\*{2,}\\s?${last4}\\b`, 'g'), '[withheld]');
+  }
+  return t;
+}

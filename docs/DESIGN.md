@@ -53,7 +53,7 @@ Small, delightful, never in the way. Each one is decorative, `aria-hidden`, cann
 | Konami code (↑↑↓↓←→←→BA) | Aurora mode: the aurora band brightens until reload |
 | *Verify chain* passes | A "checked twice ✓✓" stamp appears next to the button |
 | *Tamper* breaks the chain | Frost cracks across the broken audit line |
-| The approvals queue is empty | A sleeping reindeer and "Nothing waiting. Rudolph is napping." |
+| The approvals queue is empty | A sleeping reindeer and "Nothing waiting. The reindeer are napping." |
 | On 24-26 December | The Santa hat stays on the wordmark |
 
 ## Accessibility patterns (keep all of them)
