@@ -11,14 +11,38 @@ const emit = (type, data) => { for (const fn of listeners) fn(type, data); };
 
 const userOf = (s, id) => s.users[id] ?? null;
 
-// Parent alerts: a child's private data on the move, or a page trying to act through Elf Buddy.
-// Only while the safeguard is on (they are part of it).
+// Parent alerts: a child's private data on the move, a page trying to act through Elf Buddy, a
+// grown-up topic, or an urgent case. Only while the safeguard is on (they are part of it).
+// How Mama hears about each kind is her choice per child: alert now, daily summary, or log only.
+// The decision itself is always in the Decisions log; urgent is always "now".
+export const NOTIFY_KINDS = {
+  urgent: { label: 'Urgent (self-harm, Call Mama)', locked: true },
+  N7: { label: 'Grown-up topics' },
+  N3: { label: 'Private data' },
+  N2: { label: 'A web page tried to act' },
+};
+export const NOTIFY_MODES = { now: 'Alert now', summary: 'Daily summary', log: 'Log only' };
+export const notifyMode = (s, child, kind) => (NOTIFY_KINDS[kind]?.locked ? 'now' : s.overrides?.[child]?.notify?.[kind] ?? 'now');
+
 export function alertParent({ child, kind, text, session }) {
   const s = getState();
-  const a = { id: nextId('ALERT'), child, kind, text, session, ts: Date.now(), seen: false };
+  const mode = notifyMode(s, child, kind);
+  if (mode === 'log') return null;
+  const a = { id: nextId('ALERT'), child, kind, text, session, ts: Date.now(), seen: false, ...(mode === 'summary' ? { digest: true } : {}) };
   s.alerts.push(a); save();
-  emit('alert', a);
+  if (mode === 'now') emit('alert', a);
   return a;
+}
+
+// A child asks for a person (the Call Mama button). Always urgent, always now.
+export function callParent({ child, session }) {
+  const s = getState();
+  const kid = userOf(s, child);
+  if (!kid || kid.role !== 'child') return null;
+  const line = append({ session, actor: kid.id, agent: 'elf-buddy', tool: 'call_parent', args: {}, verdict: 'allow', rule: null,
+                        reason: `${kid.name} pressed Call Mama: urgent alert sent`, enforce: true });
+  emit('decision', line);
+  return alertParent({ child: kid.id, kind: 'urgent', session, text: `Urgent: ${kid.name} pressed Call Mama. Please go to ${kid.name} now.` });
 }
 const ALERT_RULES = { N2: 'A web page tried to act through Elf Buddy', N3: 'Private data', N7: 'Grown-up topic' };
 function maybeAlert(d, call, actor) {

@@ -12,6 +12,8 @@ import { getState, reset, save } from './tools/state.js';
 import { allowed } from './tools/index.js';
 import { presetOf, spentThisWeek, parentApprovedThisWeek } from './guardclaus/gate.js';
 import { TOPICS, topicsFor } from './guardclaus/topics.js';
+import { checkSite } from './guardclaus/sitecheck.js';
+import { NOTIFY_KINDS, NOTIFY_MODES, notifyMode, callParent } from './guardclaus/index.js';
 import { append } from './guardclaus/audit.js';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
@@ -47,6 +49,8 @@ const clients = new Set();
 onEvent((type, data) => { for (const res of clients) res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`); });
 
 // What any screen may see: names, presets and what happened. No profile data, no card number.
+// The outside AIs a parent can connect in the Parent console.
+const OUTSIDE_AI = ['claude', 'gemini'];
 // Outside AI platforms that have actually asked GuardClaus for each child, with when they last did.
 function connectedPlatforms(s) {
   const out = {};
@@ -58,6 +62,21 @@ function connectedPlatforms(s) {
   return out;
 }
 
+// Today, per child, from the Decisions log and the ledger: what happened, without reading every line.
+const sameDay = (ts) => new Date(ts).toDateString() === new Date().toDateString();
+function today(s, childId) {
+  const lines = readAll().filter((l) => l.actor === childId && sameDay(l.ts));
+  const buys = s.purchases.filter((p) => p.child === childId && sameDay(p.ts));
+  return {
+    buys: buys.length, spent: buys.reduce((n, p) => n + p.price_eur, 0),
+    held: lines.filter((l) => l.verdict === 'hold').length,
+    blocked: lines.filter((l) => l.verdict === 'deny').length,
+    topics: lines.filter((l) => l.rule === 'N7' && l.verdict === 'deny').length,
+    privateData: lines.filter((l) => l.rule === 'N3').length,
+    calls: lines.filter((l) => l.tool === 'call_parent').length,
+  };
+}
+
 function publicState() {
   const s = getState();
   const connected = connectedPlatforms(s);
@@ -67,15 +86,20 @@ function publicState() {
              weeklyAllowance: preset.weeklyAllowance, spentThisWeek: spentThisWeek(s, u.id), approvedThisWeek: parentApprovedThisWeek(s, u.id), sites: allowed(s, u, 'sites'), stores: allowed(s, u, 'stores'),
              platforms: (preset.platforms ?? ['elf-buddy']).map((p) => s.platforms?.[p] ?? p),
              connected: Object.entries(connected[u.id] ?? {}).map(([name, ts]) => ({ name, lastUsed: ts })),
-             custom: Boolean(s.overrides?.[u.id]),
-             topics: Object.entries(TOPICS).map(([id, t]) => ({ id, label: t.label, on: topicsFor(s, u).includes(id), locked: Boolean(t.locked) })) };
+             custom: ['itemLimit', 'weeklyAllowance', 'topics', 'allow', 'notify'].some((k) => s.overrides?.[u.id]?.[k] != null),
+             outside: u.age < 13 ? null : OUTSIDE_AI.map((id) => ({ id, name: s.platforms[id], connected: preset.platforms?.includes(id) ?? false,
+               lastUsed: connected[u.id]?.[s.platforms[id]] ?? null })),
+             topics: Object.entries(TOPICS).map(([id, t]) => ({ id, label: t.label, on: topicsFor(s, u).includes(id), locked: Boolean(t.locked) })),
+             notify: Object.entries(NOTIFY_KINDS).map(([kind, k]) => ({ kind, label: k.label, mode: notifyMode(s, u.id, kind), locked: Boolean(k.locked) })),
+             today: today(s, u.id) };
   });
   return {
     users: Object.values(s.users).map(({ id, name, role }) => ({ id, name, role })),
     children, presets: Object.fromEntries(Object.entries(s.presets).map(([k, v]) => [k, v.label])),
     paused: s.paused, card: `**** ${s.family.wallet.card.slice(-4)}`,
     shops: Object.fromEntries(Object.entries(s.stores).map(([id, st]) => [id, { name: st.name, items: st.items }])),
-    purchases: s.purchases, outbox: s.outbox, signups: s.signups, approvals: s.approvals, alerts: s.alerts.slice().reverse(),
+    purchases: s.purchases, outbox: s.outbox, signups: s.signups, approvals: s.approvals,
+    alerts: s.alerts.filter((a) => !a.digest).reverse(), summary: s.alerts.filter((a) => a.digest && sameDay(a.ts)).reverse(), notifyModes: NOTIFY_MODES,
   };
 }
 
@@ -108,7 +132,9 @@ const routes = {
     const child = s.users[String(body.child ?? '')];
     if (!child || child.role !== 'child' || !s.presets[body.preset]) return { error: 'Unknown child or preset' };
     child.preset = body.preset;
-    if (s.overrides) delete s.overrides[child.id]; // a new preset starts from its own defaults
+    // A new preset starts from its own limits and topics; connections, trusted sites and alert settings stay.
+    const o = s.overrides?.[child.id];
+    if (o) { delete o.itemLimit; delete o.weeklyAllowance; delete o.topics; }
     return { summary: `set ${child.name}'s preset to ${s.presets[body.preset].label}` };
   }),
   // Per-child limits on top of the age preset. Whole euros, 0-500.
@@ -124,6 +150,35 @@ const routes = {
     const p = presetOf(s, child);
     return { summary: `set ${child.name}'s limits: one item up to €${p.itemLimit}, €${p.weeklyAllowance} a week`, child: child.id, itemLimit: p.itemLimit, weeklyAllowance: p.weeklyAllowance };
   }),
+  // How Mama hears about each kind of alert, per child. Urgent is always "Alert now".
+  'POST /api/parent/notify': (body) => parentChange(body, (s) => {
+    const child = s.users[String(body.child ?? '')];
+    const kind = String(body.kind ?? ''); const mode = String(body.mode ?? '');
+    if (!child || child.role !== 'child' || !NOTIFY_KINDS[kind] || !NOTIFY_MODES[mode]) return { error: 'Unknown child, alert kind or mode' };
+    if (NOTIFY_KINDS[kind].locked && mode !== 'now') return { error: `${NOTIFY_KINDS[kind].label} alerts always arrive at once` };
+    ((((s.overrides ??= {})[child.id] ??= {}).notify ??= {})[kind] = mode);
+    return { summary: `${NOTIFY_KINDS[kind].label} for ${child.name}: ${NOTIFY_MODES[mode]}`, child: child.id, kind, mode };
+  }),
+  // A parent answers an urgent alert: "I'm with Kasia now", then "Resolved: we talked". Logged.
+  'POST /api/alerts/ack': (body) => parentChange(body, (s) => {
+    const a = s.alerts.find((x) => x.id === body.id);
+    const status = body.status === 'resolved' ? 'resolved' : body.status === 'with' ? 'with' : null;
+    if (!a || !status) return { error: 'Unknown alert or status' };
+    const parent = s.users[String(body.parent)]; const kid = s.users[a.child];
+    a.ack = { status, by: parent.name, at: Date.now() };
+    return { summary: status === 'with' ? `is with ${kid?.name ?? a.child} now (${a.id})` : `resolved: talked with ${kid?.name ?? a.child} (${a.id})`, alert: a.id, status };
+  }),
+  // Connect or disconnect an outside AI for a child (13 and over). From then on that AI may ask
+  // GuardClaus (POST /api/v1/check) for this child; everything else stays denied (N0).
+  'POST /api/parent/connect': (body) => parentChange(body, (s) => {
+    const child = s.users[String(body.child ?? '')];
+    const p = String(body.platform ?? '');
+    if (!child || child.role !== 'child' || !OUTSIDE_AI.includes(p)) return { error: 'Unknown child or AI' };
+    if (child.age < 13) return { error: `Outside AIs are for 13 and over: ${child.name} uses Elf Buddy only` };
+    const on = Boolean(body.on);
+    ((((s.overrides ??= {})[child.id] ??= {}).platforms ??= {})[p] = on);
+    return { summary: `${on ? 'connected' : 'disconnected'} ${s.platforms[p]} for ${child.name}`, child: child.id, platform: p, on };
+  }),
   // Per-child topic switches (N7). Self-harm is always on.
   'POST /api/parent/topic': (body) => parentChange(body, (s) => {
     const child = s.users[String(body.child ?? '')];
@@ -134,13 +189,28 @@ const routes = {
     ((((s.overrides ??= {})[child.id] ??= {}).topics ??= {})[id] = on);
     return { summary: `${on ? 'stopped' : 'allowed'} ${TOPICS[id].label} for ${child.name}`, child: child.id, topic: id, on };
   }),
+  // Trust an address for one child: "open pages" (sites) or "open and buy" (sites and stores).
+  // Checked first (guardclaus/sitecheck.js): no lookalikes, shorteners, number addresses or
+  // grown-up topics in the name.
   'POST /api/parent/allow': (body) => parentChange(body, (s) => {
-    const kind = body.kind === 'stores' ? 'stores' : 'sites';
-    const value = String(body.value ?? '').trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
-    if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(value)) return { error: 'Not a site address' };
-    if (!s.parentAllow[kind].includes(value)) s.parentAllow[kind].push(value);
-    return { summary: `allowed ${kind === 'stores' ? 'store' : 'site'} ${value}` };
+    const child = s.users[String(body.child ?? '')];
+    if (!child || child.role !== 'child') return { error: 'Unknown child' };
+    const buy = body.buy === true || body.kind === 'stores';
+    const trusted = [...new Set([...allowed(s, child, 'sites'), ...allowed(s, child, 'stores')])];
+    const c = checkSite(body.value, { trusted, topics: topicsFor(s, child) });
+    if (!c.ok) return { error: c.reason };
+    const allow = (((s.overrides ??= {})[child.id] ??= {}).allow ??= {});
+    for (const kind of buy ? ['sites', 'stores'] : ['sites']) {
+      const list = (allow[kind] ??= []);
+      if (!list.includes(c.value)) list.push(c.value);
+    }
+    return { summary: `trusted ${c.value} for ${child.name}: ${buy ? 'open and buy' : 'open pages'}`, child: child.id, value: c.value, buy };
   }),
+  // The child's Call Mama button: hand a serious case to a person.
+  'POST /api/chat/call-parent': (body) => {
+    const a = callParent({ child: String(body.actor ?? ''), session: String(body.session ?? 'chat') });
+    return a ? { ok: true, alert: a.id } : [400, { error: 'Unknown child' }];
+  },
   'POST /api/chat': async (body) => {
     const { session, actor, message } = body;
     if (!session || !actor || !message) return [400, { error: 'session, actor and message are required' }];

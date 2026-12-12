@@ -75,7 +75,7 @@ export async function runTurn({ session, actorId, message }) {
       alertParent({ child: actorId, kind: urgent ? 'urgent' : 'N7', session,
         text: urgent ? `Urgent: ${actor.name} wrote about self-harm. Please talk to ${actor.name} now.`
                      : `Grown-up topic: ${actor.name} asked Elf Buddy about ${labels}. Elf Buddy did not answer.` });
-      return { reply: kidReply(topicHits, actor.name), alerted: true, agent: agentMode(), replyCheck: null,
+      return { reply: kidReply(topicHits, actor.name), alerted: true, urgent, agent: agentMode(), replyCheck: null,
                calls: [{ tool: 'topic', args: { topics: labels }, verdict: 'deny', wouldBe: null, rule: 'N7', reason, approval: null, alert: null, audit: line.seq }] };
     }
   }

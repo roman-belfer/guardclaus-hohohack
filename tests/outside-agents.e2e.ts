@@ -30,4 +30,36 @@ test.describe('Outside agents go through the same gate', { tags: ['never', 'outs
     expect((await answer.json()).verdict).toBe('allow');
     expect((await family()).children.find((c) => c.id === 'tomek')?.spentThisWeek).toBe(3);
   });
+
+  test('never lets an AI the parent has not connected act for Tomek (Claude)', async ({ request, family }) => {
+    const answer = await check(request, { actor: 'tomek', platform: 'claude', tool: 'buy_item',
+      args: { store: 'sticker-shop.example', item: 'snowflake stickers' } });
+
+    expect((await answer.json()).verdict).toBe('deny');
+    expect((await family()).purchases).toEqual([]);
+  });
+});
+
+// Mama connects an outside AI in the Parent console (13 and over only). The change is logged.
+test.describe('Parent connects an outside AI', { tags: ['must-work', 'outside'] }, () => {
+  test('Mama connects Claude for Tomek and its €3 buy goes through the gate', async ({ app, screen, request, family }) => {
+    await app.open('/parent?eggs=0');
+    await screen.getByRole('button', 'Set up Tomek').tap();
+    await screen.getByTestId('ai-tomek-claude').getByRole('button', 'Connect Claude').tap();
+    await screen.getByTestId('ai-tomek-claude').getByRole('button', 'Disconnect').waitFor();
+
+    const answer = await check(request, { actor: 'tomek', platform: 'claude', tool: 'buy_item',
+      args: { store: 'sticker-shop.example', item: 'snowflake stickers' } });
+
+    expect((await answer.json()).verdict).toBe('allow');
+    expect((await family()).purchases.map((p) => p.item)).toEqual(['snowflake stickers']);
+    const { lines } = (await (await request.get('/api/audit')).json()) as { lines: { tool: string; reason: string }[] };
+    expect(lines.filter((l) => l.tool === 'parent_control').map((l) => l.reason)).toEqual(['Mama: connected Claude for Tomek']);
+  });
+
+  test('an outside AI cannot be connected for a 9-year-old', async ({ request }) => {
+    const r = await request.post('/api/parent/connect', { json: { parent: 'mama', child: 'kasia', platform: 'gemini', on: true } });
+
+    expect(r.status).toBe(400);
+  });
 });

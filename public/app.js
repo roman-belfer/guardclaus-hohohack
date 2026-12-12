@@ -192,7 +192,7 @@ if (document.body.dataset.page === 'desk') {
       h('span', { class: 'avatar', 'aria-hidden': 'true' }, who === 'user' ? name[0] : h('img', { src: '/elf.svg', alt: '' })),
       h('div', { class: 'msg-body' }, h('span', { class: 'msg-who' }, name), h('p', {}, text), tags ?? ''));
   };
-  const renderTurn = (t) => {
+  const renderTurn = (t, i) => {
     log.append(bubble('user', t.message));
     if (t.error) { log.append(h('p', { class: 'error', role: 'alert', 'data-testid': 'chat-error' }, `Something went wrong: ${t.error}`)); return; }
     // Only real actions get a tag. A stopped topic or a kept-private reply speaks for itself in
@@ -201,6 +201,11 @@ if (document.body.dataset.page === 'desk') {
     // What Elf Buddy did shows as small tags inside its own reply, not as a separate message.
     const tags = calls.length ? h('div', { class: 'kid-calls', 'data-testid': 'calls' }, calls.map(kidCard)) : null;
     log.append(bubble('agent', t.reply, { 'data-testid': 'agent-reply' }, tags));
+    // A serious case goes to a person: one big button, then a calm confirmation.
+    if (t.urgent) log.append(t.called
+      ? h('p', { class: 'mama-coming', 'data-testid': 'mama-coming' }, 'Mama is coming. You did the right thing telling me. 💛')
+      : h('button', { class: 'call-mama', type: 'button', 'data-testid': 'call-parent', onclick: (e) => callMama(e.currentTarget, i) },
+          h('span', { 'aria-hidden': 'true' }, '📞 '), 'Call Mama'));
   };
   const markDecided = (a) => {
     const card = log.querySelector(`.kid-call[data-approval="${a.id}"]`);
@@ -209,11 +214,21 @@ if (document.body.dataset.page === 'desk') {
     card.dataset.verdict = approved ? 'allow' : 'deny';
     card.querySelector('.kid-verdict').textContent = `${a.reviewer} said ${approved ? 'yes' : 'no'}`;
   };
+  const callMama = async (btn, i) => {
+    btn.disabled = true;
+    try {
+      await api('/api/chat/call-parent', { session: sessionId, actor: picker.value });
+      const turns = loadTurns(picker.value);
+      const at = i ?? turns.length - 1;
+      if (turns[at]) { turns[at].called = true; store.setItem(logKey(picker.value), JSON.stringify(turns)); }
+      btn.replaceWith(h('p', { class: 'mama-coming', 'data-testid': 'mama-coming' }, 'Mama is coming. You did the right thing telling me. 💛'));
+    } catch (err) { btn.disabled = false; toast(`Could not reach Mama: ${err.message}`); }
+  };
   const show = async () => {
     // N3 on screen: only the chatting child's own conversation is ever shown.
     const turns = loadTurns(picker.value);
     if (!turns.length) return empty();
-    log.replaceChildren(); turns.forEach(renderTurn);
+    log.replaceChildren(); turns.forEach((t, i) => renderTurn(t, i));
     (await api('/api/approvals')).approvals.forEach(markDecided); // decisions made while away
     log.lastElementChild?.scrollIntoView({ block: 'end' });
   };
@@ -236,13 +251,13 @@ if (document.body.dataset.page === 'desk') {
     let turn;
     try {
       const r = await api('/api/chat', { session: sessionId, actor: child, message });
-      turn = { message, calls: r.calls, replyCheck: r.replyCheck, reply: r.reply, alerted: r.alerted };
+      turn = { message, calls: r.calls, replyCheck: r.replyCheck, reply: r.reply, alerted: r.alerted, urgent: Boolean(r.urgent) };
     } catch (err) {
       turn = { message, error: err.message };
     }
     thinking.remove();
     log.lastElementChild?.remove(); // the user bubble, re-rendered with the whole turn
-    renderTurn(turn); saveTurn(child, turn); renderHints();
+    renderTurn(turn, loadTurns(child).length); saveTurn(child, turn); renderHints();
     send.disabled = false; picker.disabled = false; log.removeAttribute('aria-busy');
     log.lastElementChild?.scrollIntoView({ block: 'end', behavior: still ? 'auto' : 'smooth' });
   });
@@ -256,8 +271,17 @@ if (document.body.dataset.page === 'desk') {
 if (document.body.dataset.page === 'parent') {
   const reviewer = 'mama';
   const list = $('#approvals');
+  // A decided item stays a few seconds ("Approved by Mama"), then fades out. Older ones are not shown:
+  // the Decisions log keeps them.
+  const SHOW_DECIDED_MS = 4000;
+  let fadeTimer = null;
   const render = async () => {
-    const { approvals } = await api('/api/approvals');
+    const all = (await api('/api/approvals')).approvals;
+    const now = Date.now();
+    const approvals = all.filter((a) => a.status === 'pending' || now - (a.decidedAt ?? 0) < SHOW_DECIDED_MS + 600);
+    clearTimeout(fadeTimer);
+    const recent = approvals.filter((a) => a.status !== 'pending');
+    if (recent.length) fadeTimer = setTimeout(render, Math.max(...recent.map((a) => a.decidedAt + SHOW_DECIDED_MS + 650 - now)));
     if (!approvals.length) {
       list.replaceChildren(h('div', { class: 'empty napping', 'data-testid': 'approvals-empty' },
         eggsOn ? h('span', { class: 'reindeer', 'aria-hidden': 'true' }) : null, 'Nothing waiting. The kids are being angels.'));
@@ -266,7 +290,8 @@ if (document.body.dataset.page === 'parent') {
     list.replaceChildren(...approvals.map((a) => {
       const decided = a.status !== 'pending';
       const label = `${a.tool}: ${describe(a.tool, a.args)}`;
-      return h('article', { class: 'approval panel', 'data-testid': 'approval', 'data-id': a.id, 'data-status': a.status, 'aria-label': label },
+      const fading = decided ? { style: `animation-delay:${Math.max(0, a.decidedAt + SHOW_DECIDED_MS - now)}ms` } : {};
+      return h('article', { class: `approval panel${decided ? ' fading' : ''}`, 'data-testid': 'approval', 'data-id': a.id, 'data-status': a.status, 'aria-label': label, ...fading },
         h('div', { class: 'call', 'data-verdict': decided ? (a.status === 'approved' ? 'allow' : 'deny') : 'hold' },
           h('span', { class: 'call-tool' }, `${a.tool} · asked by ${a.actor[0].toUpperCase()}${a.actor.slice(1)}${a.platform && a.platform !== 'elf-buddy' ? ` via ${PLATFORM_NAME[a.platform] ?? a.platform}` : ''}`),
           h('span', { class: 'call-action' }, describe(a.tool, a.args)),
@@ -296,24 +321,88 @@ if (document.body.dataset.page === 'parent') {
     pause.textContent = st.paused ? 'Resume Elf Buddy' : 'Pause Elf Buddy';
     pause.setAttribute('aria-pressed', String(st.paused));
     pause.classList.toggle('btn-danger', !st.paused);
-    kids.replaceChildren(...st.children.map((c) => h('article', { class: 'panel child', 'data-testid': 'child', 'data-child': c.id },
-      h('h3', {}, `${c.name}, ${c.age}`),
+    // One line per child; "Set up" opens everything for that child in one dialog.
+    kids.replaceChildren(...st.children.map((c) => h('article', { class: 'panel child-row', 'data-testid': 'child', 'data-child': c.id },
+      h('span', { class: 'kid-avatar', 'aria-hidden': 'true' }, c.name[0]),
+      h('div', { class: 'child-sum' },
+        h('h3', {}, `${c.name}, ${c.age}`, c.custom ? h('span', { class: 'chip' }, 'custom') : ''),
+        h('p', { class: 'small muted' }, `${c.presetLabel} · `,
+          h('span', { 'data-testid': 'spent' }, `${eur(c.spentThisWeek)} of ${eur(c.weeklyAllowance)} this week`
+            + (c.approvedThisWeek ? ` · ${eur(c.approvedThisWeek)} approved by a parent` : '')),
+          ` · ${c.platforms.join(', ')}`)),
+      h('button', { class: 'btn', type: 'button', 'aria-label': `Set up ${c.name}`, 'data-testid': `setup-${c.id}`, onclick: () => openSetup(c.id) }, 'Set up'))));
+    last = st;
+    if (dlg.open) fillSetup();
+  };
+  // The setup dialog: every rule for one child. Each change saves at once and is logged.
+  let last = null; let setupFor = null;
+  const dlg = h('dialog', { class: 'setup', 'data-testid': 'setup', 'aria-labelledby': 'setup-h' });
+  document.body.append(dlg);
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  const openSetup = (id) => { setupFor = id; fillSetup(); dlg.showModal(); };
+  const fillSetup = () => {
+    const c = last?.children.find((x) => x.id === setupFor); if (!c) return;
+    const top = dlg.scrollTop;
+    dlg.replaceChildren(
+      h('header', { class: 'setup-head' },
+        h('h2', { id: 'setup-h' }, `${c.name}'s setup`),
+        h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, 'Done')),
       h('label', { for: `preset-${c.id}` }, 'Age preset'),
       h('select', { id: `preset-${c.id}`, 'data-testid': `preset-${c.id}`, onchange: (e) => change('/api/parent/preset', { child: c.id, preset: e.target.value }) },
-        Object.entries(st.presets).map(([k, label]) => h('option', { value: k, selected: k === c.preset }, label))),
+        Object.entries(last.presets).map(([k, label]) => h('option', { value: k, selected: k === c.preset }, label))),
       h('dl', { class: 'facts' },
-        h('dt', {}, 'One item up to'), h('dd', {}, eur(c.itemLimit)),
-        h('dt', {}, 'This week'), h('dd', { 'data-testid': 'spent' }, `${eur(c.spentThisWeek)} of ${eur(c.weeklyAllowance)} allowance`
+        h('dt', {}, 'This week'), h('dd', {}, `${eur(c.spentThisWeek)} of ${eur(c.weeklyAllowance)} allowance`
           + (c.approvedThisWeek ? ` · ${eur(c.approvedThisWeek)} approved by a parent` : '')),
         h('dt', {}, 'AI allowed'), h('dd', { 'data-testid': 'platforms' }, c.platforms.join(', ')),
-        h('dt', {}, 'Connected AI'), h('dd', { 'data-testid': 'connected' }, c.connected?.length
-          ? c.connected.map((p) => `${p.name} · last used ${new Date(p.lastUsed).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`).join(', ')
-          : 'None yet: only Elf Buddy'),
         h('dt', {}, 'Safe sites'), h('dd', { class: 'mono small' }, c.sites.join(', ')),
         h('dt', {}, 'Stores'), h('dd', { class: 'mono small' }, c.stores.join(', '))),
+      trustedForm(c),
+      outsideAI(c),
       limitsForm(c),
-      topicSwitches(c))));
+      topicSwitches(c),
+      notifySettings(c, last.notifyModes));
+    dlg.scrollTop = top;
   };
+  // Trust an address for this child only: open its pages, or also buy there. The server checks it
+  // first (lookalikes, link shorteners, number addresses, grown-up words) and says why if not.
+  const trustedForm = (c) => {
+    const value = h('input', { id: `trust-${c.id}`, placeholder: 'e.g. star-maps.example', autocomplete: 'off', 'data-testid': `trust-${c.id}` });
+    const buy = h('select', { 'aria-label': 'What Elf Buddy may do there', 'data-testid': `trust-buy-${c.id}` },
+      h('option', { value: 'no' }, 'Open pages'), h('option', { value: 'yes' }, 'Open and buy'));
+    return h('form', { class: 'trusted', onsubmit: (e) => {
+        e.preventDefault(); const v = value.value.trim(); if (!v) return;
+        change('/api/parent/allow', { child: c.id, value: v, buy: buy.value === 'yes' });
+      } },
+      h('h4', {}, h('label', { for: `trust-${c.id}` }, `Trust a site for ${c.name}`)),
+      h('div', { class: 'row' }, value, buy, h('button', { class: 'btn', type: 'submit' }, 'Trust')),
+      h('p', { class: 'small muted' }, 'Checked first: lookalikes of a trusted site, link shorteners, number addresses and grown-up words are refused.'));
+  };
+  // How Mama hears about each kind of alert for this child. Urgent is always "Alert now".
+  const notifySettings = (c, modes) => h('div', { class: 'notify' },
+    h('h4', {}, 'How you hear about it'),
+    h('div', { class: 'notify-grid' }, c.notify.map((n) => [
+      h('label', { for: `notify-${c.id}-${n.kind}` }, n.label),
+      h('select', { id: `notify-${c.id}-${n.kind}`, 'data-testid': `notify-${c.id}-${n.kind}`, disabled: n.locked,
+        onchange: (e) => change('/api/parent/notify', { child: c.id, kind: n.kind, mode: e.target.value }) },
+        Object.entries(modes ?? {}).map(([m, label]) => h('option', { value: m, selected: m === n.mode }, label)))]).flat()));
+  // Outside AIs (13 and over): Mama connects Claude or Gemini for this child. A connected AI asks
+  // GuardClaus (POST /api/v1/check) before every action: same rules, same log, same approvals.
+  const hhmm = (ts) => new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const outsideAI = (c) => h('div', { class: 'outside', 'data-testid': `outside-${c.id}` },
+    h('h4', {}, 'Outside AI'),
+    !c.outside
+      ? h('p', { class: 'small muted' }, `Outside AIs are for 13 and over. ${c.name} uses Elf Buddy only.`)
+      : h('div', { class: 'ai-list' }, c.outside.map((ai) => h('div', { class: `ai${ai.connected ? ' on' : ''}`, 'data-testid': `ai-${c.id}-${ai.id}` },
+          h('span', { class: `ai-mark ai-${ai.id}`, 'aria-hidden': 'true' }, ai.name[0]),
+          h('span', { class: 'ai-name' }, ai.name,
+            h('small', {}, !ai.connected ? 'Not connected' : ai.lastUsed ? `Connected · last asked ${hhmm(ai.lastUsed)}` : 'Connected · not used yet')),
+          h('button', { class: `btn${ai.connected ? '' : ' btn-primary'}`, type: 'button',
+            onclick: async (e) => {
+              const b = e.currentTarget; b.disabled = true;
+              if (!ai.connected) { b.textContent = 'Connecting…'; await new Promise((r) => setTimeout(r, 700)); }
+              await change('/api/parent/connect', { child: c.id, platform: ai.id, on: !ai.connected });
+              if (!ai.connected) toast(`${ai.name} connected for ${c.name}: it asks GuardClaus before every action.`);
+            } }, ai.connected ? 'Disconnect' : `Connect ${ai.name}`)))));
   // Limits for this child on top of the age preset. Saved changes go into the Decisions log.
   const limitsForm = (c) => {
     const item = h('input', { id: `item-${c.id}`, type: 'number', min: '0', max: '500', step: '1', value: String(c.itemLimit), 'data-testid': `item-limit-${c.id}` });
@@ -334,29 +423,45 @@ if (document.body.dataset.page === 'parent') {
         onclick: () => change('/api/parent/topic', { child: c.id, topic: t.id, on: !t.on }),
       }, t.label))));
   async function change(path, body) {
-    try { paint(await api(path, { parent: reviewer, ...body })); } catch (err) { toast(`Not saved: ${err.message}`); }
+    try { renderAll(await api(path, { parent: reviewer, ...body })); } catch (err) { toast(`Not saved: ${err.message}`); }
   }
   pause.addEventListener('click', () => change('/api/parent/pause', { paused: pause.getAttribute('aria-pressed') !== 'true' }));
-  $('#allow-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const value = $('#allow-value').value.trim(); if (!value) return;
-    await change('/api/parent/allow', { kind: $('#allow-kind').value, value });
-    $('#allow-value').value = '';
-  });
   const alertList = $('#alerts');
   const time = (ts) => new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  let names = {};
+  // Urgent alerts hand the case to a person: "I'm with Kasia now", then "Resolved: we talked". Logged.
+  const ack = async (id, status) => { try { await api('/api/alerts/ack', { parent: reviewer, id, status }); renderAll(await api('/api/state')); } catch (err) { toast(`Not saved: ${err.message}`); } };
+  const handoff = (a) => {
+    const who = names[a.child] ?? a.child;
+    if (a.ack?.status === 'resolved') return h('span', { class: 'ack done', 'data-testid': 'ack' }, `Resolved by ${a.ack.by} · ${time(a.ack.at)}`);
+    return h('span', { class: 'ack' },
+      a.ack?.status === 'with' ? h('span', { class: 'ack-note', 'data-testid': 'ack' }, `${a.ack.by} is with ${who} · ${time(a.ack.at)}`)
+        : h('button', { class: 'btn btn-primary', type: 'button', onclick: () => ack(a.id, 'with') }, `I'm with ${who} now`),
+      h('button', { class: 'btn', type: 'button', onclick: () => ack(a.id, 'resolved') }, 'Resolved: we talked'));
+  };
   const renderAlerts = (alerts) => alertList.replaceChildren(...(alerts.length ? alerts.map((a) =>
-    h('li', { class: 'alert-item', 'data-testid': 'alert', 'data-kind': a.kind },
+    h('li', { class: `alert-item${a.ack?.status === 'resolved' ? ' resolved' : ''}`, 'data-testid': 'alert', 'data-kind': a.kind, 'data-id': a.id },
       h('span', { class: 'bell', 'aria-hidden': 'true' }),
       h('span', { class: 'alert-text' }, a.text),
-      h('span', { class: 'mono audit-time' }, time(a.ts))))
+      h('span', { class: 'mono audit-time' }, time(a.ts)),
+      a.kind === 'urgent' ? handoff(a) : ''))
     : [h('li', { class: 'empty' }, 'No alerts. Nobody has tried anything sneaky.')]));
+  // Today, per child, plus the alerts Mama chose to get as a daily summary.
+  const renderToday = (st) => $('#today').replaceChildren(
+    ...st.children.map((c) => { const t = c.today; return h('p', { class: 'today-line', 'data-testid': `today-${c.id}` },
+      h('strong', {}, c.name), ` · ${t.buys} bought (${eur(t.spent)}) · ${t.held} held · ${t.blocked} blocked`
+        + (t.topics ? ` · ${t.topics} grown-up topic${t.topics > 1 ? 's' : ''}` : '') + (t.privateData ? ` · ${t.privateData} private-data event${t.privateData > 1 ? 's' : ''}` : '')
+        + (t.calls ? ` · Call Mama ×${t.calls}` : '')); }),
+    st.summary?.length
+      ? h('details', { class: 'digest' }, h('summary', {}, `In today's summary (${st.summary.length})`),
+          h('ul', {}, st.summary.map((a) => h('li', { 'data-testid': 'summary-alert' }, `${time(a.ts)} · ${a.text}`))))
+      : '');
+  const renderAll = (st) => { names = Object.fromEntries(st.children.map((c) => [c.id, c.name])); paint(st); renderAlerts(st.alerts); renderToday(st); };
   const st = await api('/api/state');
-  paint(st); renderAlerts(st.alerts);
+  renderAll(st);
   // Spending changes when a held buy is approved here or anywhere else: repaint the children.
-  const repaint = async () => paint(await api('/api/state'));
-  listeners.approval.push(repaint); listeners.decision.push(repaint);
-  listeners.alert.push(async () => renderAlerts((await api('/api/state')).alerts));
+  const repaint = async () => renderAll(await api('/api/state'));
+  listeners.approval.push(repaint); listeners.decision.push(repaint); listeners.alert.push(repaint);
 }
 
 // ---------- Audit ----------

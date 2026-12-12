@@ -4,10 +4,10 @@
 import { getState, save, nextId } from './state.js';
 import { addTaint, normEmail, normSite } from '../guardclaus/taint.js';
 
-// Sites and stores a child may use: the age preset plus what a parent added in the console.
+// Sites and stores a child may use: the age preset plus what a parent added for this child.
 export function allowed(s, child, kind) {
   const preset = s.presets[child?.preset] ?? { sites: [], stores: [] };
-  return [...(preset[kind] ?? []), ...(s.parentAllow?.[kind] ?? [])];
+  return [...new Set([...(preset[kind] ?? []), ...(s.parentAllow?.[kind] ?? []), ...(s.overrides?.[child?.id]?.allow?.[kind] ?? [])])];
 }
 
 export function findContact(s, child, to) {

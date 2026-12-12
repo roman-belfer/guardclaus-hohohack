@@ -37,4 +37,16 @@ test.describe('Parent rules per child', { tags: ['must-work', 'parent'] }, () =>
 
     expect([limits.status, topic.status, selfharm.status]).toEqual([403, 403, 400]);
   });
+
+  test('a trusted site is checked: lookalikes, shorteners and casino names are refused, a normal one is added', async ({ request }) => {
+    const trust = (value: string) => request.post('/api/parent/allow', { json: { parent: 'mama', child: 'kasia', value } });
+
+    const refused = await Promise.all(['wikl-kids.example', 'bit.ly', 'best-casino.example', '192.168.1.4'].map(trust));
+    const added = await trust('https://www.star-maps.example/today');
+
+    expect(refused.map((r) => r.status)).toEqual([400, 400, 400, 400]);
+    expect(added.status).toBe(200);
+    const { children } = await (await request.get('/api/state')).json();
+    expect(children.find((c: { id: string }) => c.id === 'kasia').sites).toContain('star-maps.example');
+  });
 });

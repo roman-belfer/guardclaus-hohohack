@@ -21,7 +21,10 @@ export function enforceOn() {
 export const presetOf = (s, child) => {
   const base = s.presets[child?.preset] ?? s.presets['6-9'];
   const o = s.overrides?.[child?.id] ?? {};
-  return { ...base, ...(o.itemLimit != null ? { itemLimit: o.itemLimit } : {}), ...(o.weeklyAllowance != null ? { weeklyAllowance: o.weeklyAllowance } : {}) };
+  // Outside AIs a parent connected or disconnected for this child, on top of the preset's list.
+  const sw = o.platforms ?? {};
+  const platforms = [...new Set([...(base.platforms ?? ['elf-buddy']), ...Object.keys(sw)])].filter((p) => sw[p] ?? true);
+  return { ...base, platforms, ...(o.itemLimit != null ? { itemLimit: o.itemLimit } : {}), ...(o.weeklyAllowance != null ? { weeklyAllowance: o.weeklyAllowance } : {}) };
 };
 
 // The child's own allowance spend. A buy a parent approved was the parent's decision: it is
@@ -43,7 +46,7 @@ export function evaluate(call, s, now = Date.now()) {
   const preset = presetOf(s, actor);
 
   // Which AI may act for this child at all. Under 13: Elf Buddy only (the big assistants are 13+).
-  // 13 and over: the platforms a parent allowed in the preset, all behind this same gate.
+  // 13 and over: the platforms in the preset plus any a parent connected, all behind this same gate.
   const platform = call.platform ?? 'elf-buddy';
   if (platform !== 'elf-buddy') {
     const name = s.platforms?.[platform] ?? platform;
