@@ -256,3 +256,13 @@ select{appearance:none;-webkit-appearance:none;padding-right:40px;cursor:pointer
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%238A9BBE' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-position:right 14px center;background-size:12px 8px}
 select::-ms-expand{display:none}
+
+/* ---------- Parent alerts ---------- */
+.alerts{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.alert-item{display:grid;grid-template-columns:20px 1fr auto;gap:10px;align-items:start;padding:12px 14px;border-radius:var(--r-sm);
+  background:var(--hold-tint);border:1.5px solid var(--hold)}
+.alert-item .audit-time{white-space:nowrap}
+.bell{width:16px;height:16px;margin-top:2px;display:inline-block;background:var(--hold);-webkit-mask:var(--b) center/contain no-repeat;mask:var(--b) center/contain no-repeat;
+  --b:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.5a4 4 0 0 0-4 4v2.6L2.6 11h10.8L12 8.1V5.5a4 4 0 0 0-4-4ZM6.3 12.5a1.8 1.8 0 0 0 3.4 0Z'/%3E%3C/svg%3E")}
+.alerted{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--hold);margin:4px 0 0 4px}
+.alerted .bell{margin-top:0}

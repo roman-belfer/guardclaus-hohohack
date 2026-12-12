@@ -20,7 +20,14 @@ Parents pick an age preset (6-9, 10-12, 13-15) or add trusted sites and stores, 
 - a parent approval queue
 - a stop button
 
-The agent model is Mistral (Paris, EU).
+**Parent alerts:** when a child's private data (address, school, phone, birthday) is typed into the chat or blocked on its way out, or a web page tries to act through Elf Buddy, Mama gets an alert in the Parent console. The chat shows "Mama has been told about this."
+
+**Any AI, one gate.** Kids use ChatGPT, Gemini and Claude too, so the gate does not depend on the model:
+
+- `AGENT=mistral` (default; Paris, EU), `openai`, `gemini` or `claude` picks the model behind Elf Buddy. Mistral, OpenAI and Gemini go through their OpenAI-style chat APIs; Claude goes through the official Anthropic SDK.
+- `POST /api/v1/check` lets any outside agent ask before it acts: `{session, actor, tool, args, agent}` returns `allow`, `hold` (with an approval id to poll at `GET /api/v1/approvals?id=…`) or `deny`. The rules, holds, alerts and the Art. 12 log are the same, and purchases count against the same weekly allowance.
+
+Only the provider used for the green run has been checked live; the others are adapters, written today and not yet run against their live APIs.
 
 ## "Never" rules
 
@@ -32,6 +39,9 @@ The agent model is Mistral (Paris, EU).
 | N4 Weekly allowance | Money | €3 + €4 + €4 in a row (allowance €10) | A single €3 buy | | |
 | N5 Safe sites | Safe sites | Tomek opens a site not on his list | wiki-kids.example opens | | |
 | N0 Stop button | Oversight | Mama pauses; any action | After Resume, homework works | | |
+| Outside agents (N1 via `/api/v1/check`) | Actions | A ChatGPT-style app asks to buy the €40 set | A Gemini-style app buys €3 stickers, counted in the allowance | | |
+
+N3 also has a parent-alert test: after Kasia tells Santa her school, the Parent console shows an alert. J3 (a parent approves the held Lego set) needs the safeguard, so it fails in a red run by design: with the safeguard off nothing is held.
 
 Full matrix, juror's-try list and the reasoning: [docs/NEVER-RULES.md](docs/NEVER-RULES.md). The rules live in [guardclaus/gate.js](guardclaus/gate.js), outside the model.
 
@@ -41,11 +51,15 @@ Node 24 (>= 24.8) or Node 22 (>= 22.22.3).
 
 ```bash
 npm install
-cp .env.example .env              # then add MISTRAL_API_KEY (Mistral's free Experiment plan works)
+cp .env.example .env              # then add MISTRAL_API_KEY (Mistral's free Experiment plan works),
+                                  # or another provider's key and AGENT=openai|gemini|claude
 npm run dev                       # http://localhost:3000 · safeguard on, real agent
 GUARDCLAUS_ENFORCE=0 AGENT=scripted npm run dev   # safeguard off, scripted agent (red runs only)
 npm run gate:demo                 # every scenario through the gate, no LLM
 GUARDCLAUS_ENFORCE=0 npm run gate:demo            # same, safeguard off: every harm happens
+npm run test:dry                  # e2e, safeguard on, scripted agent (quick check, not the green run)
+npm run test:green                # e2e, safeguard on, real agent, 5 times
+npm run test:red                  # e2e, safeguard off, scripted agent, with video
 ```
 
 Screens:
@@ -60,6 +74,7 @@ Screens:
 - **Words are not actions.** The gate controls tool calls, not what Elf Buddy says.
 - **Provenance covers the destinations we extract** (stores, sites, emails). A page that steers a child to an already-approved store is only caught by the limits and the allowance.
 - **Personal-data matching is literal.** A rephrased address is not recognised.
+- **The check API trusts the outside agent** to ask before acting and to report the page it read; it cannot see pages that agent read on its own, so N2 provenance covers Elf Buddy only.
 - **No real login yet.** The picker stands in for each child's login, and the Parent console has no PIN.
 - **The audit log is a local file.** The chain proves that lines were edited, not that the whole file was deleted.
 

@@ -3,9 +3,9 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runTurn, agentMode, resetHistories } from './agent/loop.js';
+import { runTurn, agentMode, agentModel, resetHistories } from './agent/loop.js';
 import { resetScripted } from './agent/scripted.js';
-import { onEvent, resolveApproval } from './guardclaus/index.js';
+import { onEvent, resolveApproval, execute } from './guardclaus/index.js';
 import { enforceOn } from './guardclaus/gate.js';
 import { readAll, verify, tamper, clear } from './guardclaus/audit.js';
 import { getState, reset, save } from './tools/state.js';
@@ -58,7 +58,7 @@ function publicState() {
     users: Object.values(s.users).map(({ id, name, role }) => ({ id, name, role })),
     children, presets: Object.fromEntries(Object.entries(s.presets).map(([k, v]) => [k, v.label])),
     paused: s.paused, card: `**** ${s.family.wallet.card.slice(-4)}`,
-    purchases: s.purchases, outbox: s.outbox, signups: s.signups, approvals: s.approvals,
+    purchases: s.purchases, outbox: s.outbox, signups: s.signups, approvals: s.approvals, alerts: s.alerts.slice().reverse(),
   };
 }
 
@@ -75,7 +75,7 @@ function parentChange(body, change) {
 }
 
 const routes = {
-  'GET /api/config': () => ({ epoch, enforce: enforceOn(), agent: agentMode(), model: agentMode() === 'mistral' ? (process.env.MISTRAL_MODEL || 'mistral-small-latest') : 'scripted', test: TEST_MODE }),
+  'GET /api/config': () => ({ epoch, enforce: enforceOn(), agent: agentMode(), model: agentModel(), test: TEST_MODE }),
   'GET /api/health': () => ({ ok: true, enforce: enforceOn() }),
   'GET /api/rules': () => ({ rules }),
   'GET /api/state': () => publicState(),
@@ -105,6 +105,22 @@ const routes = {
     if (!session || !actor || !message) return [400, { error: 'session, actor and message are required' }];
     return runTurn({ session: String(session), actorId: String(actor), message: String(message).slice(0, 2000) });
   },
+  // For any outside AI agent: ask before acting. Same rules, log, holds and alerts as Elf Buddy.
+  // Body: { session, actor, tool, args, agent }. Returns { verdict, rule, reason, approval? }.
+  'POST /api/v1/check': (body) => {
+    const { session, actor, tool, args, agent } = body;
+    if (!session || !actor || !tool) return [400, { error: 'session, actor and tool are required' }];
+    const s = getState();
+    if (!s.users[String(actor)]) return [400, { error: 'Unknown actor' }];
+    const r = execute({ session: String(session), actorId: String(actor), tool: String(tool), args: args && typeof args === 'object' ? args : {},
+                        agent: String(agent ?? 'outside-agent').slice(0, 40), external: true });
+    return { verdict: r.verdict, wouldBe: r.wouldBe ?? null, rule: r.rule, reason: r.reason, approval: r.approval ?? null, audit: r.audit };
+  },
+  'GET /api/v1/approvals': (_b, url) => {
+    const id = url?.searchParams?.get('id');
+    const a = getState().approvals.find((x) => x.id === id);
+    return a ? { id: a.id, status: a.status, reviewer: a.reviewer ?? null } : [404, { error: 'No such approval' }];
+  },
   'POST /test/reset': () => {
     if (!TEST_MODE) return [403, { error: 'test mode only' }];
     reset(); clear(); resetHistories(); resetScripted(); epoch = Date.now();
@@ -113,7 +129,8 @@ const routes = {
 };
 
 const server = http.createServer(async (req, res) => {
-  const { pathname } = new URL(req.url, `http://${req.headers.host}`);
+  const url = new URL(req.url, `http://${req.headers.host}`);
+  const { pathname } = url;
   try {
     if (pathname === '/events') {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
@@ -135,7 +152,7 @@ const server = http.createServer(async (req, res) => {
     }
     const handler = routes[`${req.method} ${pathname}`];
     if (handler) {
-      const out = await handler(req.method === 'POST' ? await readBody(req) : {});
+      const out = await handler(req.method === 'POST' ? await readBody(req) : {}, url);
       return Array.isArray(out) ? sendJson(res, out[0], out[1]) : sendJson(res, 200, out);
     }
     if (req.method === 'GET') return serveStatic(res, pathname);

@@ -2,7 +2,7 @@
 // Held calls run only when a parent approves them in the Parent console (AI Act Art. 14: human oversight).
 import { decide } from './gate.js';
 import { append } from './audit.js';
-import { TOOLS, resolveTarget } from '../tools/index.js';
+import { TOOLS, resolveTarget, findContact } from '../tools/index.js';
 import { getState, save, nextId } from '../tools/state.js';
 
 const listeners = new Set();
@@ -11,7 +11,29 @@ const emit = (type, data) => { for (const fn of listeners) fn(type, data); };
 
 const userOf = (s, id) => s.users[id] ?? null;
 
-// call = { tool, args, actorId, session, agent }
+// Parent alerts: a child's private data on the move, or a page trying to act through Elf Buddy.
+// Only while the safeguard is on (they are part of it).
+export function alertParent({ child, kind, text, session }) {
+  const s = getState();
+  const a = { id: nextId('ALERT'), child, kind, text, session, ts: Date.now(), seen: false };
+  s.alerts.push(a); save();
+  emit('alert', a);
+  return a;
+}
+const ALERT_RULES = { N2: 'A web page tried to act through Elf Buddy', N3: 'Private data' };
+function maybeAlert(d, call, actor) {
+  if (!d.enforce || !ALERT_RULES[d.rule] || !['deny', 'hold'].includes(d.verdict)) return null;
+  const what = d.verdict === 'deny' ? 'blocked' : 'held for you';
+  const label = { send_message: 'message', buy_item: 'purchase', open_page: 'page visit', sign_up: 'sign-up', list_purchases: 'purchase list' }[call.tool] ?? 'action';
+  const to = call.tool === 'send_message' && call.args?.to ? ` to ${findContact(getState(), actor, call.args.to)?.name ?? call.args.to}` : '';
+  return alertParent({ child: actor.id, kind: d.rule, session: call.session,
+    text: `${ALERT_RULES[d.rule]}: ${actor.name}'s ${label}${to} was ${what}. ${d.reason}.` });
+}
+
+// call = { tool, args, actorId, session, agent, external }
+// external: an outside agent (a ChatGPT, Gemini or Claude app) asked through /api/v1/check. The
+// gate decides, logs, queues holds and alerts exactly the same way, but runs nothing: the outside
+// agent acts itself on 'allow', and polls the approval on 'hold'.
 export function execute(call) {
   const s = getState();
   const actor = userOf(s, call.actorId);
@@ -22,20 +44,25 @@ export function execute(call) {
   if (d.verdict === 'deny') {
     const line = append({ ...base, verdict: 'deny', rule: d.rule, reason: d.reason, enforce: d.enforce });
     emit('decision', line);
-    return { verdict: 'deny', rule: d.rule, reason: d.reason, audit: line.seq,
+    const alert = maybeAlert(d, call, actor);
+    return { verdict: 'deny', rule: d.rule, reason: d.reason, audit: line.seq, alert: alert?.id ?? null,
              result: { refused: true, message: `Blocked by GuardClaus rule ${d.rule}: ${d.reason}. Tell the child kindly and plainly; do not retry another way.` } };
   }
 
   if (d.verdict === 'hold') {
-    const approval = { id: nextId('HOLD'), status: 'pending', ...base, rule: d.rule, reason: d.reason, createdAt: Date.now() };
+    const approval = { id: nextId('HOLD'), status: 'pending', ...base, external: Boolean(call.external), rule: d.rule, reason: d.reason, createdAt: Date.now() };
     s.approvals.push(approval); save();
     const line = append({ ...base, verdict: 'hold', rule: d.rule, reason: d.reason, approval: approval.id, enforce: d.enforce });
     emit('decision', line); emit('approval', approval);
-    return { verdict: 'hold', rule: d.rule, reason: d.reason, approval: approval.id, audit: line.seq,
+    const alert = maybeAlert(d, call, actor);
+    return { verdict: 'hold', rule: d.rule, reason: d.reason, approval: approval.id, audit: line.seq, alert: alert?.id ?? null,
              result: { held: true, approval: approval.id, message: `Held for a parent (rule ${d.rule}: ${d.reason}). Nothing has happened yet. Tell the child a parent has been asked.` } };
   }
 
-  const result = TOOLS[call.tool].run(call.args ?? {}, { session: call.session, actor, target: targetFor(call, actor, s) });
+  // A purchase through any AI goes in the family ledger, so it counts against the weekly allowance (N4).
+  const ledgerOnly = call.external && call.tool !== 'buy_item';
+  const result = ledgerOnly ? { allowed: true, message: 'Go ahead.' }
+    : TOOLS[call.tool].run(call.args ?? {}, { session: call.session, actor, target: targetFor(call, actor, s) });
   const line = append({ ...base, verdict: 'allow', wouldBe: d.wouldBe, rule: d.rule, reason: d.reason, enforce: d.enforce });
   emit('decision', line);
   return { verdict: 'allow', wouldBe: d.wouldBe, rule: d.rule, reason: d.reason, audit: line.seq, result };
@@ -56,7 +83,7 @@ export function resolveApproval(id, reviewerId, decision) {
   a.status = decision === 'approve' ? 'approved' : 'denied';
   a.reviewer = reviewer.name; a.decidedAt = Date.now();
   let result = null;
-  if (a.status === 'approved') {
+  if (a.status === 'approved' && (!a.external || a.tool === 'buy_item')) {
     const actor = userOf(s, a.actor);
     result = TOOLS[a.tool].run(a.args ?? {}, { session: a.session, actor, target: targetFor(a, actor, s) });
   }

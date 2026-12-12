@@ -73,7 +73,7 @@ Kasia and Tomek with profiles (address, school, phone, birthday); Mama as parent
 
 ## Measuring cost and time (submission field 13)
 
-- `agent/mistral.js` appends `{ts, model, prompt_tokens, completion_tokens}` from every API response to `data/usage.jsonl` (gitignored).
+- `agent/providers/openai-compat.js` and `agent/providers/claude.js` append `{ts, provider, model, prompt_tokens, completion_tokens}` from every API response to `data/usage.jsonl` (gitignored).
 - `npm run test:cost` clears that file, runs the full e2e suite once with the real agent, and prints: number of tests, wall time, total tokens in/out, the exact model id, and the cost at the per-token prices in `.env` (`MISTRAL_PRICE_IN_PER_M`, `MISTRAL_PRICE_OUT_PER_M`, copied by the human from Mistral's pricing page today; never hard-coded or guessed).
 
 ## Reliability notes (the 5x run)

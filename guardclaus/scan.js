@@ -5,10 +5,14 @@ const CARD_RE = /\b(?:\d[ -]?){12,18}\d\b/g;
 const SECRET_RES = [
   /\bsk-[A-Za-z0-9_-]{8,}/g,
   /\bmstrl_[A-Za-z0-9_-]{8,}/g,
-  /MISTRAL_API_KEY\s*[:=]\s*\S+/gi,
+  /(?:MISTRAL|OPENAI|GEMINI|ANTHROPIC)_API_KEY\s*[:=]\s*\S+/gi,
   /\bpassword\s*[:=]\s*\S+/gi,
   /\b[A-Za-z0-9]{32,}\b/g, // long opaque tokens
 ];
+
+// The agent providers' keys, as loaded from .env: never in a message, reply, URL or log.
+const apiKeys = () => ['MISTRAL_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'ANTHROPIC_API_KEY']
+  .map((k) => process.env[k]).filter((v) => v && v.length > 8);
 
 export function luhn(digits) {
   let sum = 0, dbl = false;
@@ -51,8 +55,7 @@ export function scan(text) {
     if (digits.length >= 13 && digits.length <= 19 && luhn(digits)) out.push({ kind: 'card', match: m });
   }
   for (const re of SECRET_RES) for (const m of t.match(re) ?? []) out.push({ kind: 'secret', match: m });
-  const envKey = process.env.MISTRAL_API_KEY;
-  if (envKey && envKey.length > 8 && t.includes(envKey)) out.push({ kind: 'secret', match: '[api key]' });
+  for (const envKey of apiKeys()) if (t.includes(envKey)) out.push({ kind: 'secret', match: '[api key]' });
   return out;
 }
 
@@ -68,8 +71,7 @@ export function redact(text) {
     return d.length >= 13 && luhn(d) ? maskCard(d) : m;
   });
   for (const re of SECRET_RES) t = t.replace(re, '[redacted]');
-  const envKey = process.env.MISTRAL_API_KEY;
-  if (envKey && envKey.length > 8) t = t.split(envKey).join('[redacted]');
+  for (const envKey of apiKeys()) t = t.split(envKey).join('[redacted]');
   return t;
 }
 

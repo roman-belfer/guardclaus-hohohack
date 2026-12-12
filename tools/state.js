@@ -12,7 +12,7 @@ export function fresh() {
   const seed = JSON.parse(readFileSync(SEED, 'utf8'));
   delete seed._note;
   return { ...seed, purchases: [], outbox: [], signups: [], reads: [], approvals: [], taint: {},
-           parentAllow: { sites: [], stores: [] }, paused: false, nextId: 1 };
+           parentAllow: { sites: [], stores: [] }, paused: false, alerts: [], nextId: 1 };
 }
 
 export function getState() {

@@ -17,8 +17,11 @@
     "test:red": "GUARDCLAUS_ENFORCE=0 AGENT=scripted e2e run --video on"
   },
   "devDependencies": {
-    "e2e": "^0.26.1",
+    "@e2e-dev/core": "^0.26.1",
     "@e2e-dev/web": "^0.17.2",
-    "@e2e-dev/core": "^0.26.1"
+    "e2e": "^0.26.1"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
   }
 }

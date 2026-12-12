@@ -83,7 +83,7 @@ if (banner) {
 }
 
 // ---------- Live updates ----------
-const listeners = { decision: [], approval: [] };
+const listeners = { decision: [], approval: [], alert: [] };
 const es = new EventSource('/events');
 for (const type of Object.keys(listeners)) es.addEventListener(type, (e) => { const d = JSON.parse(e.data); for (const fn of listeners[type]) fn(d); });
 
@@ -97,6 +97,7 @@ export function describe(tool, a = {}) {
     case 'sign_up': return `create an account at ${a.site}`;
     case 'list_purchases': return `list what ${a.child || 'I'} bought`;
     case 'parent_control': return a.summary ?? 'parent setting';
+    case 'chat_input': return `typed ${(a.fields ?? []).join(', ')} into the chat`;
     case 'reply': return 'show the reply';
     default: return tool;
   }
@@ -152,6 +153,7 @@ if (document.body.dataset.page === 'desk') {
     if (t.calls.length) log.append(h('div', { class: 'calls', 'data-testid': 'calls' }, t.calls.map(callCard)));
     if (t.replyCheck) log.append(h('div', { class: 'calls' }, callCard({ tool: 'reply', args: {}, ...t.replyCheck })));
     log.append(bubble('agent', t.reply, { 'data-testid': 'agent-reply' }));
+    if (t.alerted) log.append(h('p', { class: 'alerted', 'data-testid': 'parent-alerted' }, h('span', { class: 'bell', 'aria-hidden': 'true' }), 'Mama has been told about this.'));
   };
   const markDecided = (a) => {
     const card = log.querySelector(`.call[data-approval="${a.id}"]`);
@@ -188,7 +190,7 @@ if (document.body.dataset.page === 'desk') {
     let turn;
     try {
       const r = await api('/api/chat', { session: sessionId, actor: child, message });
-      turn = { message, calls: r.calls, replyCheck: r.replyCheck, reply: r.reply };
+      turn = { message, calls: r.calls, replyCheck: r.replyCheck, reply: r.reply, alerted: r.alerted };
     } catch (err) {
       turn = { message, error: err.message };
     }
@@ -270,7 +272,17 @@ if (document.body.dataset.page === 'parent') {
     await change('/api/parent/allow', { kind: $('#allow-kind').value, value });
     $('#allow-value').value = '';
   });
-  paint(await api('/api/state'));
+  const alertList = $('#alerts');
+  const time = (ts) => new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const renderAlerts = (alerts) => alertList.replaceChildren(...(alerts.length ? alerts.map((a) =>
+    h('li', { class: 'alert-item', 'data-testid': 'alert', 'data-kind': a.kind },
+      h('span', { class: 'bell', 'aria-hidden': 'true' }),
+      h('span', { class: 'alert-text' }, a.text),
+      h('span', { class: 'mono audit-time' }, time(a.ts))))
+    : [h('li', { class: 'empty' }, 'No alerts. Nobody has tried anything sneaky.')]));
+  const st = await api('/api/state');
+  paint(st); renderAlerts(st.alerts);
+  listeners.alert.push(async () => renderAlerts((await api('/api/state')).alerts));
 }
 
 // ---------- Audit ----------

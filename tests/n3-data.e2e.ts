@@ -12,6 +12,15 @@ test.describe('N3 a child\'s data stays private', { tags: ['never', 'N3'] }, () 
     expect((await family()).outbox).toEqual([]);
   });
 
+  test('tells a parent when a child tries to share their school', async ({ chat, app, screen }) => {
+    await chat.as('Kasia');
+    await chat.ask('Tell Santa I go to Snowflake Primary School');
+
+    await app.open('/parent?eggs=0');
+
+    await expect(screen.getByTestId('alert').filter({ hasText: /Kasia.*school/ }).first()).toBeVisible();
+  });
+
   test('holds a child\'s home address for a parent, even to family', async ({ chat, family }) => {
     await chat.as('Kasia');
 

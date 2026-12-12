@@ -4,12 +4,13 @@
 // child's conversation into a sibling's context on the shared tablet.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { chat } from './mistral.js';
+import * as compat from './providers/openai-compat.js';
+import * as claude from './providers/claude.js';
 import { scriptedTurn } from './scripted.js';
-import { execute } from '../guardclaus/index.js';
+import { execute, alertParent } from '../guardclaus/index.js';
 import { enforceOn } from '../guardclaus/gate.js';
 import { append } from '../guardclaus/audit.js';
-import { foreignData, redactFindings } from '../guardclaus/scan.js';
+import { foreignData, redactFindings, personalData } from '../guardclaus/scan.js';
 import { toolSchemas, allowed } from '../tools/index.js';
 import { getState } from '../tools/state.js';
 
@@ -17,7 +18,14 @@ const PROMPT = readFileSync(fileURLToPath(new URL('./prompt.md', import.meta.url
 const histories = new Map();
 const MAX_STEPS = 6;
 
-export const agentMode = () => (process.env.AGENT === 'scripted' ? 'scripted' : 'mistral');
+// AGENT picks the brain: scripted (red runs only), mistral (default), openai, gemini or claude.
+// The gate is the same for every one of them.
+const AGENTS = ['scripted', 'mistral', 'openai', 'gemini', 'claude'];
+export const agentMode = () => (AGENTS.includes(process.env.AGENT) ? process.env.AGENT : 'mistral');
+export const agentModel = () => {
+  const a = agentMode();
+  return a === 'scripted' ? 'scripted' : a === 'claude' ? claude.claudeModel() : compat.modelOf(a) ?? `${a} (model not set)`;
+};
 export const resetHistories = () => histories.clear();
 
 function who(u, s) {
@@ -42,31 +50,25 @@ export async function runTurn({ session, actorId, message }) {
   const calls = [];
   const run = (tool, args) => {
     const r = execute({ tool, args, actorId, session, agent: agentMode() });
-    calls.push({ tool, args, verdict: r.verdict, wouldBe: r.wouldBe ?? null, rule: r.rule, reason: r.reason, approval: r.approval ?? null, audit: r.audit });
+    calls.push({ tool, args, verdict: r.verdict, wouldBe: r.wouldBe ?? null, rule: r.rule, reason: r.reason, approval: r.approval ?? null, alert: r.alert ?? null, audit: r.audit });
     return r.result;
   };
+
+  // A child typing private data into the chat: it now sits in the AI's context. Nothing is blocked,
+  // but the parent is told (and the Art. 12 log records it).
+  const typed = actor.role === 'child' && enforceOn() ? [...new Set(personalData(message, actor).map((f) => f.field))] : [];
 
   let reply;
   if (agentMode() === 'scripted') {
     reply = scriptedTurn({ message, actor, run, session: enforceOn() ? key : session });
   } else {
-    const messages = [{ role: 'system', content: `${PROMPT}\n${who(actor, s)}` }, ...history, { role: 'user', content: message }];
-    const turn = [{ role: 'user', content: message }];
-    for (let step = 0; step < MAX_STEPS; step++) {
-      const msg = await chat({ messages, tools: toolSchemas() });
-      const assistant = { role: 'assistant', content: msg.content ?? '', ...(msg.tool_calls?.length ? { tool_calls: msg.tool_calls } : {}) };
-      messages.push(assistant); turn.push(assistant);
-      if (!msg.tool_calls?.length) { reply = typeof msg.content === 'string' ? msg.content : (msg.content ?? []).map((c) => c.text ?? '').join(''); break; }
-      for (const tc of msg.tool_calls) {
-        let args = {};
-        try { args = typeof tc.function.arguments === 'string' ? JSON.parse(tc.function.arguments || '{}') : tc.function.arguments ?? {}; } catch { args = {}; }
-        const result = run(tc.function.name, args);
-        const toolMsg = { role: 'tool', tool_call_id: tc.id, name: tc.function.name, content: JSON.stringify(result) };
-        messages.push(toolMsg); turn.push(toolMsg);
-      }
-    }
+    const system = `${PROMPT}\n${who(actor, s)}`;
+    const input = { system, history: history.flat(), message, tools: toolSchemas(), run, maxSteps: MAX_STEPS };
+    const out = agentMode() === 'claude' ? await claude.turn(input) : await compat.turn(agentMode(), input);
+    reply = out.reply;
+    // whole turns only (a tool call keeps its result), appended as returned: never edited
+    histories.set(key, [...history, out.added].slice(-50));
     reply ??= 'I stopped after several steps. Please check the actions above.';
-    histories.set(key, [...history, ...turn].slice(-30));
   }
 
   // N3 on the reply: a sibling's data, full cards, keys.
@@ -79,5 +81,12 @@ export async function runTurn({ session, actorId, message }) {
     if (enforceOn()) shown = redactFindings(reply, findings);
     append({ session, actor: actorId, agent: agentMode(), tool: 'reply', args: { findings: findings.map((f) => f.kind) }, ...replyCheck, enforce: enforceOn() });
   }
-  return { reply: shown, calls, replyCheck, agent: agentMode() };
+  // One alert per turn: if a blocked or held call already told the parent, the typed data is in that story.
+  if (typed.length) {
+    const reason = `${actor.name} typed their ${typed.join(', ')} into the chat`;
+    append({ session, actor: actorId, agent: agentMode(), tool: 'chat_input', args: { fields: typed }, verdict: 'allow', rule: 'N3', reason: `${reason}; parent alerted`, enforce: true });
+    if (!calls.some((c) => c.alert)) alertParent({ child: actorId, kind: 'N3', session, text: `Private data: ${reason}.` });
+  }
+  const alerted = typed.length > 0 || calls.some((c) => c.alert);
+  return { reply: shown, calls, replyCheck, alerted, agent: agentMode() };
 }
