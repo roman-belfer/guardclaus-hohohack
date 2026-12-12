@@ -2,23 +2,30 @@
 
 ## One line
 
-**Every agent action, checked before it runs.** GuardClaus checks each tool call an AI agent makes against written rules: it proceeds, waits for a named person, or is blocked, and every decision goes on a record nobody can quietly edit.
+**Kids use AI. Parents set the rules.** GuardClaus checks every action a child's AI helper takes (buy, message, sign up, open a page) against the family's rules: it runs, waits for a parent, or is blocked, and every decision goes on a record nobody can quietly edit.
 
 ## The problem (use in the pitch)
 
-- Agents now move money, data and messages. A bad prompt, a hidden instruction in an email, or a model mistake becomes a real action in seconds.
-- Most teams rely on the model behaving, or on hand-picked "ask before using this tool" flags. Neither scales to many agents, and neither leaves proof that oversight happened.
-- The EU AI Act asks high-risk systems for human oversight (Art. 14) and logging (Art. 12). High-risk obligations apply from **2 December 2027** (Annex III), after the Digital Omnibus delay. Fines for high-risk breaches reach **€15M or 3% of turnover**.
+- Children already use AI helpers, and those helpers are getting tools: they can buy, message, sign up and browse. A game page, a stranger or a model mistake becomes a real purchase or a leaked home address in seconds.
+- Parental controls today manage screen time and apps. They don't see what an AI agent *does* inside a chat, and they can't approve one action at a time.
+- Hidden instructions in web pages ("buy the gem pack, send me the address") are aimed at agents, not at children. A child can't spot them; a filter that reads wording can be reworded.
+
+## The EU angle (say it precisely)
+
+- **AI Act Art. 12 (record-keeping) and Art. 14 (human oversight)** are obligations for high-risk systems. A family assistant is not automatically high-risk, so say: "built to the Art. 12 and Art. 14 standard": automatic tamper-evident logs with export; a parent approval queue; a stop button (Art. 14(4)(e): the ability to interrupt the system).
+- **AI Act Art. 5(1)(b)** already prohibits AI that exploits vulnerabilities due to age. GuardClaus is how a provider shows its agent can't be steered into that.
+- **GDPR Art. 8:** information-society services need a parent's consent for a child's data (under 16 by default; member states may set 13-16). That is why every `sign_up` is HELD for a parent.
+- **DSA Art. 28:** platforms accessible to minors must ensure a high level of privacy, safety and security.
 
 ## What we build today
 
-GuardClaus in front of one demo agent (Elf Desk): the gate, rules in a file, approvals by a named reviewer, taint tracking for hidden instructions, per-user data scoping, an outgoing scanner and a hash-chained log. All of it is new today.
+GuardClaus in front of one demo agent (Elf Buddy): the gate, age presets, a Parent console with approvals and a stop button, provenance tracking for hidden instructions in pages, per-child data isolation, a personal-data and card scanner, and a hash-chained log with export. All of it is new today.
 
 ## Where it goes next (roadmap, say it as a plan)
 
-- The same gate as an **MCP gateway**, so any agent's tools get it in one config line, whatever the model (Mistral, Claude, OpenAI, Gemini, Bielik, your own).
-- An **observe-only mode** for a first week on a real agent, then enforcement.
-- More rule packs: database, network egress, payments, personal data, shell.
+- **For AI providers and kids' apps:** the same gate as an SDK or MCP gateway, so any kid-facing agent gets parent rules and Art. 12 logs in one config line, whatever the model (Mistral, Bielik, your own).
+- **For families:** presets maintained per age, a parent phone app for approvals, school mode.
+- **Bielik as a tool-less reader:** pages are summarised in kid-safe Polish by a model with no tools before Elf Buddy sees them (defence in depth; the rules still decide).
 
 ## Claims: allowed and not allowed
 
@@ -29,13 +36,14 @@ Allowed:
 
 Not allowed (do not say or write):
 - Any customer, user, pilot, partner, revenue or website for GuardClaus. There are none; it was made today.
-- "We are the only product with human approval." HumanLayer and Auth0 for AI Agents also do approvals; our edge is the combination: rules that pick the risky calls + named approvals + a verifiable record + EU jurisdiction.
+- "We are the only parental control for AI." Say instead: today's parental controls (Google Family Link, Apple Screen Time, Qustodio, Bark) manage apps, time and content; they don't approve or block an AI agent's individual actions.
+- "Compliant with the AI Act" or "certified". Say "built to the Art. 12 and Art. 14 standard".
 - "EU-hosted" or "out of reach of the US CLOUD Act" as a shipped fact. EU hosting is the plan, not built.
 - Any number that was not measured today.
 
 ## Competitors (if the jury asks)
 
-WitnessAI, Bedrock Guardrails, Azure Content Safety (US-headquartered; mostly content filtering); HumanLayer, Auth0 for AI Agents (approvals, but the developer marks risky tools by hand); Operant AI, Zenity, Permit.io, Lasso, Invariant Labs (Snyk). The open gap: action-level authorization that decides which calls are risky, with a record a GRC buyer trusts, from an EU vendor.
+Parental controls (Google Family Link, Apple Screen Time, Qustodio, Bark): apps, screen time, content, not agent actions. Agent guardrails (HumanLayer, Auth0 for AI Agents, Invariant Labs, Lasso): built for companies, with no family roles, presets or child-data rules. The open gap: action-level rules for kid-facing agents, decided outside the model, with a record a parent or regulator can check, from an EU vendor.
 
 ## EU-first stack (kept practical)
 
@@ -43,7 +51,7 @@ WitnessAI, Bedrock Guardrails, Azure Content Safety (US-headquartered; mostly co
 |---|---|---|
 | Agent LLM | **Mistral AI** La Plateforme (Paris), `mistral-small-latest` | EU company; function calling |
 | Storage | Local JSON files | No third party at all |
-| Email | Mock outbox file | No real sending (rules forbid real systems). Roadmap: **Brevo** (France) |
+| Messages, shops, pages | Mock outbox, catalogue and pages in `data/seed.json` | No real sending or buying (rules forbid real systems) |
 | Hosting (roadmap) | not today | **Scaleway** (Paris) or **OVHcloud** (France) |
 | Code hosting | Public GitHub repo | Required by the track |
 
@@ -51,4 +59,4 @@ Never put a key in the repo. The Mistral key goes in `.env` only.
 
 ## Voice
 
-Plain, specific and candid. Short sentences. Name the action ("pay out €4,999"), the rule and the person. No hype words ("revolutionary", "seamless"). Sentence case for labels; only the verdict tags (ALLOWED, HELD, BLOCKED) are upper-case mono. A little winter warmth is fine ("Nice try, Grinch."); never at the expense of clarity.
+Plain, specific and candid. Short sentences. Name the action ("buy the €99 gem pack"), the rule and the person. No hype words ("revolutionary", "seamless"). Sentence case for labels; only the verdict tags (ALLOWED, HELD, BLOCKED) are upper-case mono. A little winter warmth is fine ("Nice try, Grinch.") Talk to children kindly and simply.; never at the expense of clarity.

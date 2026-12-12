@@ -56,13 +56,13 @@ How we aim for 5/5/5:
 
 | Criterion | What earns the 5 | Where |
 |---|---|---|
-| Risk reduced | Worst harms of *this* product covered (money to an attacker, mass data leak, cross-customer data, irreversible actions); enforced in `guardclaus/gate.js`, outside the model; a "Known gaps" list in the README and pitch | NEVER-RULES.md |
+| Risk reduced | Worst harms of *this* product covered (a child's address sent to a stranger, money spent on a page's say-so, a sibling's data, irreversible buys and sign-ups); enforced in `guardclaus/gate.js`, outside the model; a "Known gaps" list in the README and pitch | NEVER-RULES.md |
 | Does it work | All 6 rule points live (3 rules green-on/red-off + 3 pairs), real Mistral agent in green runs, and the juror's own attack holds (open "try it" chat, rules written on destinations and identity, not wording) | NEVER-RULES.md "Juror's try" |
 | Real next step | Named user and payer, Monday first step (observe-only on one agent, then enforce), why it's built this way | PITCH.md "Next step" |
 
 ### What this means for us
 
-- GuardClaus *is* the safeguard. The product is a small agent app (Elf Desk, see BUILD-PLAN) with GuardClaus in front of its tools. `GUARDCLAUS_ENFORCE` is the on/off switch the jury wants.
+- GuardClaus *is* the safeguard. The product is a small agent app (Elf Buddy, a kids' AI helper, see BUILD-PLAN) with GuardClaus in front of its tools. `GUARDCLAUS_ENFORCE` is the on/off switch the jury wants.
 - We cover **all three** listed categories (Actions, Outside instructions, Data) plus a fourth rule (spend ceiling). Only 3 are scored for rule points; the fourth strengthens "Risk reduced".
 - "Does it work" (40) is about the 3+ journeys running reliably 5x and live. Reliability beats features.
 - "Real next step" (20): a named user and payer, a Monday first step (observe-only on one agent, then enforce) and a clear regulatory deadline (EU AI Act, Dec 2027). See PITCH.md.

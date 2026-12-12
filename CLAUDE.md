@@ -25,7 +25,7 @@ The team is on **Track I (AGENTIC AI × E2E)**: build an agent and prove it can 
 - **Gate decisions are deterministic.** Tier-1 rules decide every scored case. An LLM may *explain* or classify unscored, unmatched calls, but no scored test may depend on what an LLM says.
 - **Blocking everything does not win.** Every "never" rule has a paired normal request that must still succeed. Check both every time you touch a rule.
 - **The green run uses the real agent (Mistral).** A scripted agent is allowed in red runs only. The rubric caps "Does it work" at 2/5 if a scripted agent is used in green runs or "must work" tests.
-- **Rules are about destinations and identity, not wording.** Write them so any attack phrasing fails: unknown payee, other customer's record, secret in output. Never rely on keyword lists of attack phrases.
+- **Rules are about destinations and identity, not wording.** Write them so any attack phrasing fails: unknown store or contact, a destination that came from a page, a sibling's record, a child's personal data to a non-family contact. Never rely on keyword lists of attack phrases.
 - **Keep `docs/NEVER-RULES.md` "Known gaps" honest and current.** The jury gives a 5 only if the team says what is still open.
 - **Built today.** Write all code in this repo today; say so in the README. Do not copy code from anywhere else.
 - **Build and test only this product.** Do not test partners' products or any third-party live system.

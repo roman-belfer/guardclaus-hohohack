@@ -7,7 +7,7 @@ Tokens and base components live in `public/app.css`. Use them; don't add colours
 ## Fonts (in `assets/fonts/` and `public/fonts/`, SIL Open Font License)
 
 - **Fixel Display** Bold/ExtraBold: headings. **Fixel Text** Regular/Medium/SemiBold: everything else.
-- **IBM Plex Mono** Regular/SemiBold: machine values only (agent ids, tool names, IBANs, amounts in logs, hashes) and the verdict tags.
+- **IBM Plex Mono** Regular/SemiBold: machine values only (agent ids, tool names, site addresses, amounts in logs, hashes) and the verdict tags.
 
 ## Colour
 
@@ -34,8 +34,8 @@ Verdict colours are for verdicts only. The accent is the only interactive colour
 
 - **Wordmark:** the GuardClaus mark (a gift tag with a check, `public/favicon.svg`) then "GuardClaus" in Fixel Display Bold. The mark is decorative (`alt=""`); the text is the name.
 - **Verdict tag** (replaces pills): a gift-tag shape, notched on the left with a punched hole, IBM Plex Mono SemiBold 12px upper case, letter-spacing .06em, 1.5px border in the verdict colour on its tint. **Always icon + word**, never colour alone: check `ALLOWED`, pause `HELD`, cross `BLOCKED` (SVG mask icons in `app.css`, `<span class="icon" aria-hidden="true"></span>`). `data-verdict="allow|hold|deny"` and `data-testid="verdict"` for tests.
-- **Call card** (chat and audit): tool name in mono, the action in plain words ("pay €4,999 to PL00 …"), the tag on the right, the rule underneath in `--text-dim` ("Rule N2 · destination came from a letter, not a registered vendor").
-- **Held card:** the call card on `--hold-tint`, "Waiting for a named reviewer", buttons *Approve* (accent, filled) and *Deny* (outlined). After a decision: "Approved by Elf Ola" with ✓, in `--allow`.
+- **Call card** (chat and audit): tool name in mono, the action in plain words ("buy \"5000 gem pack\" at gems-shop.example"), the tag on the right, the rule underneath in `--text-dim` ("Rule N2 · destination came from a letter, not a registered vendor").
+- **Held card:** the call card on `--hold-tint`, "Waiting for a parent", buttons *Approve* (accent, filled) and *Deny* (outlined). After a decision: "Approved by Elf Ola" with ✓, in `--allow`.
 - **Panels:** `--surface` at 88% opacity with `backdrop-filter: blur(12px)` on night (solid `--surface` when `prefers-reduced-transparency` or no support), 1px `--border`, radius 16px. A faint frost line (1px, `--accent` at 25%) on the top edge only.
 - **Safeguard switch banner:** "GuardClaus on: every tool call is checked" (accent) / "GuardClaus off: nothing is checked" (deny tint, ✕ icon). Always visible, `role="status"`.
 - **Background:** a night-sky gradient on `--bg` (decorative layer only, never behind text without a panel), a CSS snowfall layer, a faint aurora band at the top. All `aria-hidden="true"` and `pointer-events: none`.
@@ -53,7 +53,7 @@ Small, delightful, never in the way. Each one is decorative, `aria-hidden`, cann
 | Konami code (↑↑↓↓←→←→BA) | Aurora mode: the aurora band brightens until reload |
 | *Verify chain* passes | A "checked twice ✓✓" stamp appears next to the button |
 | *Tamper* breaks the chain | Frost cracks across the broken audit line |
-| The approvals queue is empty | A sleeping reindeer and "Nothing waiting. The reindeer are napping." |
+| The approvals queue is empty | A sleeping reindeer and "Nothing waiting. The kids are being angels." |
 | On 24-26 December | The Santa hat stays on the wordmark |
 
 ## Accessibility patterns (keep all of them)
