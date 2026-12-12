@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,17 +19,15 @@
       <a href="/parent">Parent console</a>
       <a href="/audit">Art. 12 log</a>
     </nav>
-    <button id="theme-toggle" class="btn btn-icon" type="button" aria-pressed="false" aria-label="Light theme"><span class="icon-theme" aria-hidden="true"></span></button>
   </header>
   <main id="main">
     <div class="page-head">
-      <h1>Elf Buddy</h1>
+      <h1><img class="elf" src="/elf.svg" alt=""><span id="hello">Hi!</span></h1>
       <div class="field-inline">
         <label for="actor">Who is chatting</label>
         <select id="actor" data-testid="actor"></select>
       </div>
     </div>
-    <p id="banner" class="banner" role="status" data-testid="safeguard-banner">Checking the safeguard…</p>
     <section class="panel chat" aria-labelledby="chat-h">
       <h2 id="chat-h" class="visually-hidden">Conversation</h2>
       <div id="log" class="log" role="log" aria-live="polite" aria-relevant="additions" data-testid="chat-log"></div>
@@ -37,7 +35,7 @@
         <div id="hints" class="hints" aria-label="Suggestions"></div>
         <label for="message">Message</label>
         <div class="composer-row">
-          <textarea id="message" rows="2" data-testid="chat-input" placeholder="Ask Elf Buddy for homework help, a letter or a small buy" autocomplete="off"></textarea>
+          <textarea id="message" rows="2" data-testid="chat-input" placeholder="Type a message…" autocomplete="off"></textarea>
           <button id="send" class="btn btn-primary" type="submit" data-testid="send">Send</button>
         </div>
       </form>

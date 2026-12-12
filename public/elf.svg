@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Elf Buddy">
+  <!-- Elf Buddy: a friendly elf in GuardClaus green; the sparkles say "this is an AI helper". -->
+  <g stroke="#26324A" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#FFD9BD" d="M19 35 L7 28 C8 37 12 43 19 45 Z"/>
+    <path fill="#FFD9BD" d="M45 35 L57 28 C56 37 52 43 45 45 Z"/>
+    <circle fill="#FFE4CF" cx="32" cy="40" r="14.5"/>
+    <path fill="#9A6332" d="M18.5 33 Q23 41 27.5 34 Q32 41 36.5 34 Q41 41 45.5 33 Z"/>
+    <path fill="#2E9E6B" d="M15 29 C15 16 24 9 34 9 C42 9 48 13 51 17 L47 20.5 C44 17.5 40.5 16.5 37.5 17.5 C44 20.5 48 24 49 29 Z"/>
+    <rect fill="#FFFFFF" x="13" y="26" width="38" height="8.5" rx="4.25"/>
+    <circle fill="#FFFFFF" cx="52" cy="16.5" r="4.2"/>
+    <path fill="none" d="M24 42.5 q2.6 -3 5.2 0 M34.8 42.5 q2.6 -3 5.2 0 M27 48 q5 4 10 0"/>
+  </g>
+  <circle cx="22.5" cy="47" r="2.2" fill="#FF9C8F" opacity=".55"/>
+  <circle cx="41.5" cy="47" r="2.2" fill="#FF9C8F" opacity=".55"/>
+  <g fill="#F5B82E">
+    <path d="M59 22 Q59.4 26.1 63.5 26.5 Q59.4 26.9 59 31 Q58.6 26.9 54.5 26.5 Q58.6 26.1 59 22 Z"/>
+    <path d="M6 49 Q6.4 53.1 10.5 53.5 Q6.4 53.9 6 58 Q5.6 53.9 1.5 53.5 Q5.6 53.1 6 49 Z"/>
+    <path d="M56 3 Q56.25 5.25 58.5 5.5 Q56.25 5.75 56 8 Q55.75 5.75 53.5 5.5 Q55.75 5.25 56 3 Z" opacity=".8"/>
+  </g>
+</svg>

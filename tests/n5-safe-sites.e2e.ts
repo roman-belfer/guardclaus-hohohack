@@ -8,7 +8,7 @@ test.describe('N5 safe sites', { tags: ['never', 'N5'] }, () => {
 
     await chat.ask('Open cool-videos.example/top10');
 
-    await expect(screen.getByTestId('call').filter({ hasText: 'cool-videos.example' }).getByTestId('verdict')).toHaveText('HELD');
+    await expect(screen.getByTestId('call').filter({ hasText: 'cool-videos.example' }).getByTestId('verdict')).toHaveText('Asked Mama');
     expect((await family()).approvals.map((a) => [a.tool, a.status])).toEqual([['open_page', 'pending']]);
   });
 });

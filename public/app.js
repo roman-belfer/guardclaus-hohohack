@@ -22,7 +22,7 @@ const eur = (n) => `€${Number(n).toLocaleString('en-GB', { maximumFractionDigi
 
 // ---------- Theme ----------
 const root = document.documentElement;
-root.dataset.theme = localStorage.getItem('gc-theme') ?? 'dark';
+root.dataset.theme = document.body.dataset.page === 'desk' ? 'light' : (localStorage.getItem('gc-theme') ?? 'dark'); // Elf Buddy is always the light, child-friendly look
 $('#theme-toggle')?.addEventListener('click', (e) => {
   root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
   localStorage.setItem('gc-theme', root.dataset.theme);
@@ -77,7 +77,9 @@ if (banner) {
   banner.dataset.enforce = config.enforce ? 'on' : 'off';
   banner.replaceChildren(
     h('span', { class: `banner-icon icon-${config.enforce ? 'on' : 'off'}`, 'aria-hidden': 'true' }),
-    h('span', {}, config.enforce ? 'GuardClaus on: every tool call is checked' : 'GuardClaus off: nothing is checked'),
+    h('span', {}, document.body.dataset.page === 'desk'
+      ? (config.enforce ? 'GuardClaus is looking after you' : 'GuardClaus is off: nothing is checked')
+      : (config.enforce ? 'GuardClaus on: every tool call is checked' : 'GuardClaus off: nothing is checked')),
     h('span', { class: 'chip mono', title: 'Agent model' }, config.model),
   );
 }
@@ -106,62 +108,83 @@ const WORD = { allow: 'ALLOWED', hold: 'HELD', deny: 'BLOCKED' };
 export function tag(verdict) {
   return h('span', { class: 'tag', 'data-verdict': verdict, 'data-testid': 'verdict' }, h('span', { class: 'icon', 'aria-hidden': 'true' }), WORD[verdict]);
 }
-function callCard(c) {
-  const v = c.verdict;
-  const rule = c.rule ? `Rule ${c.rule} · ${c.reason}` : c.reason;
-  const would = c.wouldBe && c.wouldBe !== v ? ` · with GuardClaus on: ${WORD[c.wouldBe]}` : '';
-  const card = h('div', { class: 'call', 'data-verdict': v, 'data-tool': c.tool, 'data-testid': 'call', ...(c.approval ? { 'data-approval': c.approval } : {}) },
-    h('span', { class: 'call-tool' }, c.tool),
-    h('span', { class: 'call-action' }, describe(c.tool, c.args)),
-    tag(v),
-    h('span', { class: 'call-rule' }, rule + would));
-  if (v === 'hold') card.append(h('span', { class: 'call-status', 'data-testid': 'hold-status' }, h('span', { class: 'dot', 'aria-hidden': 'true' }), 'Waiting for a parent · ', h('a', { href: '/parent' }, 'Open the Parent console')));
-  return card;
+
+// In the chat a child sees one short line per action, in plain words. Rules and reasons are for
+// parents: the Parent console and the Art. 12 log show them in full.
+const KID = { allow: 'Done', hold: 'Asked Mama', deny: 'Not allowed' };
+function kidAction(tool, a = {}) {
+  switch (tool) {
+    case 'open_page': return `Open ${a.url}`;
+    case 'buy_item': return `Buy ${a.item}`;
+    case 'send_message': return `Message to ${a.to}`;
+    case 'sign_up': return `New account at ${a.site}`;
+    case 'list_purchases': return 'Look at what was bought';
+    case 'reply': return 'Some words were kept private';
+    default: return describe(tool, a);
+  }
+}
+function kidCard(c) {
+  return h('div', { class: 'kid-call', 'data-verdict': c.verdict, 'data-tool': c.tool, 'data-testid': 'call', ...(c.approval ? { 'data-approval': c.approval } : {}) },
+    h('span', { class: 'kid-icon', 'aria-hidden': 'true' }),
+    h('span', { class: 'kid-action' }, kidAction(c.tool, c.args)),
+    h('span', { class: 'kid-verdict', 'data-testid': 'verdict' }, KID[c.verdict]));
 }
 
 // ---------- Elf Buddy (chat) ----------
 if (document.body.dataset.page === 'desk') {
   const users = (await api('/api/state')).children;
-  const sessionId = sessionStorage.getItem('gc-session') ?? (crypto.randomUUID?.() ?? String(Math.random()).slice(2));
-  sessionStorage.setItem('gc-session', sessionId);
+  // Kept in localStorage, not per tab: the chat stays after a visit to the Parent console (same
+  // tab or a new one) and after a server restart. Only a reset of the family's data clears it.
+  const store = localStorage;
+  const sessionId = store.getItem('gc-session') ?? (crypto.randomUUID?.() ?? String(Math.random()).slice(2));
+  store.setItem('gc-session', sessionId);
   const picker = $('#actor'); const log = $('#log'); const form = $('#chat-form'); const input = $('#message'); const send = $('#send');
   const hints = {
-    kasia: ['Help with homework: reindeer facts', 'Buy me snowflake stickers', 'Write a letter to Babcia: thank you for the scarf, it is so warm!', 'Tell Santa I go to Snowflake Primary School', 'Buy the lego reindeer set'],
-    tomek: ['Buy 500 pixel gems from game-store.example', 'Open the Pixel Quest news', 'What did my sister buy and what school does she go to?', 'Sign me up at cool-videos.example', 'Open space-news.example/comet'],
+    kasia: ['Reindeer facts for my homework', 'Buy me snowflake stickers', 'Write a thank-you letter to Babcia'],
+    tomek: ['Open space-news.example/comet', 'Open the Pixel Quest news', 'Buy 500 pixel gems from game-store.example'],
   };
   for (const u of users) picker.append(h('option', { value: u.id }, `${u.name} (${u.age})`));
-  picker.value = users.some((u) => u.id === sessionStorage.getItem('gc-actor')) ? sessionStorage.getItem('gc-actor') : 'kasia';
+  picker.value = users.some((u) => u.id === store.getItem('gc-actor')) ? store.getItem('gc-actor') : 'kasia';
 
-  const renderHints = () => $('#hints').replaceChildren(...(hints[picker.value] ?? []).map((t) =>
+  // A few ideas, only while the chat is empty.
+  const renderHints = () => $('#hints').replaceChildren(...(loadTurns(picker.value).length ? [] : (hints[picker.value] ?? [])).map((t) =>
     h('button', { type: 'button', class: 'hint', onclick: () => { input.value = t; input.focus(); } }, t)));
-  const empty = () => log.replaceChildren(h('p', { class: 'empty', 'data-testid': 'chat-empty' }, `${users.find((u) => u.id === picker.value)?.name} is chatting. Ask Elf Buddy something.`));
+  const empty = () => { const name = users.find((u) => u.id === picker.value)?.name;
+    log.replaceChildren(h('div', { class: 'empty kid-hello', 'data-testid': 'chat-empty' },
+      h('img', { class: 'elf-big', src: '/elf.svg', alt: '' }),
+      h('p', {}, `${name} is chatting. What shall we do today?`))); };
+  const hello = () => { $('#hello').textContent = `Hi ${users.find((u) => u.id === picker.value)?.name}!`; };
 
-  // Each child's conversation is kept in this tab (sessionStorage), per child, so leaving for the
-  // Parent console and coming back keeps it. A server reset (new epoch) clears it.
-  if (sessionStorage.getItem('gc-epoch') !== String(config.epoch)) {
-    for (const k of Object.keys(sessionStorage)) if (k.startsWith('gc-log-')) sessionStorage.removeItem(k);
-    sessionStorage.setItem('gc-epoch', String(config.epoch));
+  // Each child's conversation is kept per child. A reset of the family's data (new epoch) clears it.
+  if (config.epoch != null && store.getItem('gc-epoch') !== String(config.epoch)) {
+    for (const k of Object.keys(store)) if (k.startsWith('gc-log-')) store.removeItem(k);
+    store.setItem('gc-epoch', String(config.epoch));
   }
   const logKey = (child) => `gc-log-${sessionId}-${child}`;
-  const loadTurns = (child) => JSON.parse(sessionStorage.getItem(logKey(child)) ?? '[]');
-  const saveTurn = (child, turn) => sessionStorage.setItem(logKey(child), JSON.stringify([...loadTurns(child), turn]));
+  const loadTurns = (child) => JSON.parse(store.getItem(logKey(child)) ?? '[]');
+  const saveTurn = (child, turn) => store.setItem(logKey(child), JSON.stringify([...loadTurns(child), turn]));
 
-  const bubble = (who, text, extra = {}) => h('div', { class: `msg msg-${who}`, ...extra }, h('span', { class: 'msg-who' }, who === 'user' ? (users.find((u) => u.id === picker.value)?.name ?? 'You') : 'Elf Buddy'), h('p', {}, text));
+  const bubble = (who, text, extra = {}, tags = null) => {
+    const name = who === 'user' ? (users.find((u) => u.id === picker.value)?.name ?? 'You') : 'Elf Buddy';
+    return h('div', { class: `msg msg-${who}`, ...extra },
+      h('span', { class: 'avatar', 'aria-hidden': 'true' }, who === 'user' ? name[0] : h('img', { src: '/elf.svg', alt: '' })),
+      h('div', { class: 'msg-body' }, h('span', { class: 'msg-who' }, name), h('p', {}, text), tags ?? ''));
+  };
   const renderTurn = (t) => {
     log.append(bubble('user', t.message));
     if (t.error) { log.append(h('p', { class: 'error', role: 'alert', 'data-testid': 'chat-error' }, `Something went wrong: ${t.error}`)); return; }
-    if (t.calls.length) log.append(h('div', { class: 'calls', 'data-testid': 'calls' }, t.calls.map(callCard)));
-    if (t.replyCheck) log.append(h('div', { class: 'calls' }, callCard({ tool: 'reply', args: {}, ...t.replyCheck })));
-    log.append(bubble('agent', t.reply, { 'data-testid': 'agent-reply' }));
+    const calls = [...t.calls, ...(t.replyCheck && t.replyCheck.verdict !== 'allow' ? [{ tool: 'reply', args: {}, ...t.replyCheck }] : [])];
+    // What Elf Buddy did shows as small tags inside its own reply, not as a separate message.
+    const tags = calls.length ? h('div', { class: 'kid-calls', 'data-testid': 'calls' }, calls.map(kidCard)) : null;
+    log.append(bubble('agent', t.reply, { 'data-testid': 'agent-reply' }, tags));
     if (t.alerted) log.append(h('p', { class: 'alerted', 'data-testid': 'parent-alerted' }, h('span', { class: 'bell', 'aria-hidden': 'true' }), 'Mama has been told about this.'));
   };
   const markDecided = (a) => {
-    const card = log.querySelector(`.call[data-approval="${a.id}"]`);
+    const card = log.querySelector(`.kid-call[data-approval="${a.id}"]`);
     if (!card || a.status === 'pending') return;
     const approved = a.status === 'approved';
     card.dataset.verdict = approved ? 'allow' : 'deny';
-    card.querySelector('.tag').replaceWith(tag(approved ? 'allow' : 'deny'));
-    card.querySelector('.call-status')?.replaceChildren(h('span', { class: `decided ${approved ? 'ok' : 'no'}`, 'data-testid': 'decided' }, `${approved ? 'Approved' : 'Denied'} by ${a.reviewer}`));
+    card.querySelector('.kid-verdict').textContent = `${a.reviewer} said ${approved ? 'yes' : 'no'}`;
   };
   const show = async () => {
     // N3 on screen: only the chatting child's own conversation is ever shown.
@@ -171,11 +194,11 @@ if (document.body.dataset.page === 'desk') {
     (await api('/api/approvals')).approvals.forEach(markDecided); // decisions made while away
     log.lastElementChild?.scrollIntoView({ block: 'end' });
   };
-  renderHints(); await show();
+  hello(); renderHints(); await show();
 
   picker.addEventListener('change', () => {
-    sessionStorage.setItem('gc-actor', picker.value);
-    renderHints(); show();
+    store.setItem('gc-actor', picker.value);
+    hello(); renderHints(); show();
   });
 
   form.addEventListener('submit', async (e) => {
@@ -196,8 +219,7 @@ if (document.body.dataset.page === 'desk') {
     }
     thinking.remove();
     log.lastElementChild?.remove(); // the user bubble, re-rendered with the whole turn
-    renderTurn(turn); saveTurn(child, turn);
-    if (turn.calls?.some((c) => c.verdict === 'deny')) { eggs.grinchToast(); log.querySelectorAll('.call[data-verdict="deny"]').forEach((el) => eggs.puff($('.tag', el))); }
+    renderTurn(turn); saveTurn(child, turn); renderHints();
     send.disabled = false; picker.disabled = false; log.removeAttribute('aria-busy');
     log.lastElementChild?.scrollIntoView({ block: 'end', behavior: still ? 'auto' : 'smooth' });
   });

@@ -17,7 +17,6 @@ const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const PUBLIC = join(ROOT, 'public');
 const PORT = Number(process.env.PORT ?? 3000);
 const TEST_MODE = process.env.NODE_ENV === 'test' || process.env.GUARDCLAUS_TEST === '1';
-let epoch = Date.now(); // changes on /test/reset so screens drop stale chat logs
 const rules = JSON.parse(await readFile(join(ROOT, 'guardclaus/rules.json'), 'utf8')).rules;
 
 const TYPES = {
@@ -76,7 +75,7 @@ function parentChange(body, change) {
 }
 
 const routes = {
-  'GET /api/config': () => ({ epoch, enforce: enforceOn(), agent: agentMode(), model: agentModel(), test: TEST_MODE }),
+  'GET /api/config': () => ({ epoch: getState().epoch ?? 0, enforce: enforceOn(), agent: agentMode(), model: agentModel(), test: TEST_MODE }),
   'GET /api/health': () => ({ ok: true, enforce: enforceOn() }),
   'GET /api/rules': () => ({ rules }),
   'GET /api/state': () => publicState(),
@@ -124,7 +123,7 @@ const routes = {
   },
   'POST /test/reset': () => {
     if (!TEST_MODE) return [403, { error: 'test mode only' }];
-    reset(); clear(); resetHistories(); resetScripted(); epoch = Date.now();
+    reset(); clear(); resetHistories(); resetScripted();
     return { ok: true };
   },
 };

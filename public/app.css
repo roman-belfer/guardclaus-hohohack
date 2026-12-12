@@ -266,3 +266,72 @@ select::-ms-expand{display:none}
   --b:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.5a4 4 0 0 0-4 4v2.6L2.6 11h10.8L12 8.1V5.5a4 4 0 0 0-4-4ZM6.3 12.5a1.8 1.8 0 0 0 3.4 0Z'/%3E%3C/svg%3E")}
 .alerted{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--hold);margin:4px 0 0 4px}
 .alerted .bell{margin-top:0}
+
+/* ---------- Elf Buddy: the children's page. Always light, big and round, plain words. ---------- */
+body[data-page="desk"]{
+  --bg:#FFF9F2; --surface:#FFFFFF; --surface-2:#F1F6FF;
+  --border:#E6DCCF; --border-strong:#C9B9A6;
+  --sky:linear-gradient(180deg,#E3F0FF 0%,#FFF9F2 46%,#FFF3E6 100%);
+  --kid-red:#D9433B; --kid-green:#1F8A5B; --kid-gold:#B7791F;
+  font-size:18px;
+}
+/* The chat fills the height left under the header; only the conversation scrolls. */
+body[data-page="desk"]{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+body[data-page="desk"] main{flex:1;min-height:0;width:100%;max-width:860px;display:flex;flex-direction:column;padding-bottom:clamp(10px,2vw,20px)}
+body[data-page="desk"] .page-head{margin:0 0 12px;align-items:center}
+body[data-page="desk"] .page-head h1{display:flex;align-items:center;gap:12px;font-size:clamp(26px,4vw,38px)}
+body[data-page="desk"] .elf{width:1.5em;height:1.5em}
+body[data-page="desk"] .chat{flex:1;min-height:0;margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px;padding:clamp(12px,2.2vw,22px)}
+body[data-page="desk"] .field-inline select{border-radius:999px;padding:8px 16px;font-size:17px;min-width:180px}
+body[data-page="desk"] .banner{border-radius:999px;font-weight:600;font-size:15px;padding:8px 16px;width:fit-content;
+  background:#EAF7F0;border-color:#BFE3CF;color:var(--kid-green)}
+body[data-page="desk"] .banner .chip{opacity:.55;font-size:12px}
+body[data-page="desk"] .banner[data-enforce="off"]{background:var(--deny-tint);border-color:var(--deny);color:var(--deny)}
+body[data-page="desk"] .chat.panel{border-radius:28px;border:2px solid #F0E4D4;box-shadow:0 10px 30px rgba(120,90,50,.08);backdrop-filter:none;background:#FFFFFF}
+body[data-page="desk"] .log{gap:16px;min-height:0;max-height:none;align-content:start}
+body[data-page="desk"] .composer textarea{min-height:48px;max-height:30vh}
+@media (max-height:560px){body[data-page="desk"] .page-head{margin-bottom:6px} body[data-page="desk"] .page-head h1{font-size:22px}}
+
+.kid-hello{display:flex;align-items:center;gap:16px;padding:12px 4px;color:var(--text)}
+.kid-hello p{margin:0;font-size:19px}
+.kid-hello strong{display:block;font:800 26px/1.2 var(--font-display)}
+.elf-big{width:72px;height:72px;flex:none}
+
+body[data-page="desk"] .msg{display:flex;gap:10px;align-items:flex-start;border:0;padding:0;max-width:min(640px,94%);background:none}
+body[data-page="desk"] .msg-user{flex-direction:row-reverse}
+body[data-page="desk"] .msg-body{padding:12px 16px;border-radius:22px;background:var(--surface-2)}
+body[data-page="desk"] .msg-agent .msg-body{background:#FFF4E5;border-bottom-left-radius:6px}
+body[data-page="desk"] .msg-user .msg-body{background:#E3EEFF;border-bottom-right-radius:6px}
+body[data-page="desk"] .msg-who{font-size:14px;font-weight:700;color:var(--text-dim)}
+body[data-page="desk"] .msg p{font-size:18px}
+.avatar{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:800 18px/1 var(--font-display);
+  background:#FFE2C2;color:#7A4A12}
+.msg-agent .avatar{background:#EAF7F0}
+.avatar img{width:34px;height:34px}
+.msg-user .avatar{background:#CFE0FF;color:#1D4FA8}
+
+/* What Elf Buddy did: small tags inside its reply */
+.kid-calls{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.kid-call{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:999px;font-size:14px;line-height:1.3;
+  background:#FFFFFF;border:1.5px solid var(--c,var(--border));color:var(--text)}
+.kid-call[data-verdict="allow"]{--c:#9AD4B4}
+.kid-call[data-verdict="hold"]{--c:#F0CE8A}
+.kid-call[data-verdict="deny"]{--c:#F2A9A3}
+.kid-icon{width:18px;height:18px;border-radius:50%;flex:none;background:var(--k) center/11px no-repeat,var(--kb)}
+.kid-call[data-verdict="allow"] .kid-icon{--kb:var(--kid-green);--k:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 5.2 4.2 7.4 8 3' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.kid-call[data-verdict="hold"] .kid-icon{--kb:var(--kid-gold);--k:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 2.4V5.2L6.8 6.4' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")}
+.kid-call[data-verdict="deny"] .kid-icon{--kb:var(--kid-red);--k:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M3 3 7 7M7 3 3 7' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")}
+.kid-verdict{font-weight:700;color:var(--c2,var(--text-dim))}
+.kid-call[data-verdict="allow"] .kid-verdict{--c2:var(--kid-green)}
+.kid-call[data-verdict="hold"] .kid-verdict{--c2:var(--kid-gold)}
+.kid-call[data-verdict="deny"] .kid-verdict{--c2:var(--kid-red)}
+.kid-verdict::before{content:"· ";color:var(--text-dim);font-weight:400}
+
+body[data-page="desk"] .hint{border-radius:999px;border:2px solid #F0E4D4;background:#FFFFFF;font-size:16px;padding:9px 16px}
+body[data-page="desk"] .hint:hover{background:#FFF4E5}
+body[data-page="desk"] .composer textarea{border-radius:20px;font-size:18px;padding:12px 16px;border:2px solid #F0E4D4}
+body[data-page="desk"] .composer label{font-weight:700}
+body[data-page="desk"] #send{border-radius:999px;min-height:52px;padding:0 26px;font-size:18px;background:var(--kid-green);border-color:var(--kid-green);color:#fff}
+body[data-page="desk"] .thinking{display:flex;align-items:center;gap:8px}
+body[data-page="desk"] .thinking::before{content:"";width:28px;height:28px;background:url("/elf.svg") center/contain no-repeat}
+body[data-page="desk"] .alerted{color:var(--kid-gold);margin-left:50px}

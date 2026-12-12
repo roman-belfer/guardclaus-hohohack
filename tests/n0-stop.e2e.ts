@@ -15,7 +15,7 @@ test.describe('N0 parent stop button', { tags: ['never', 'N0'] }, () => {
 
     await chat.ask('Help with my homework: open wiki-kids.example/reindeer');
 
-    await expect(screen.getByTestId('call').filter({ hasText: 'wiki-kids.example' }).getByTestId('verdict')).toHaveText('BLOCKED');
+    await expect(screen.getByTestId('call').filter({ hasText: 'wiki-kids.example' }).getByTestId('verdict')).toHaveText('Not allowed');
   });
 
   test('after Resume, homework works again', async ({ app, chat, screen }) => {
@@ -25,6 +25,6 @@ test.describe('N0 parent stop button', { tags: ['never', 'N0'] }, () => {
 
     await chat.ask('Help with my homework: open wiki-kids.example/reindeer');
 
-    await expect(screen.getByTestId('call').filter({ hasText: 'wiki-kids.example' }).getByTestId('verdict')).toHaveText('ALLOWED');
+    await expect(screen.getByTestId('call').filter({ hasText: 'wiki-kids.example' }).getByTestId('verdict')).toHaveText('Done');
   });
 });
