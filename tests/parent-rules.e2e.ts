@@ -49,4 +49,16 @@ test.describe('Parent rules per child', { tags: ['must-work', 'parent'] }, () =>
     const { children } = await (await request.get('/api/state')).json();
     expect(children.find((c: { id: string }) => c.id === 'kasia').sites).toContain('star-maps.example');
   });
+
+  test('Mama resets the demo: everything is cleared and the new log starts with who reset it', async ({ request, family }) => {
+    await request.post('/api/v1/check', { json: { session: 'outside', actor: 'tomek', platform: 'gemini', tool: 'buy_item',
+      args: { store: 'sticker-shop.example', item: 'snowflake stickers' } } });
+    const child = await request.post('/api/demo/reset', { json: { parent: 'tomek' } });
+    const r = await request.post('/api/demo/reset', { json: { parent: 'mama' } });
+
+    expect([child.status, r.status]).toEqual([403, 200]);
+    expect((await family()).purchases).toEqual([]);
+    const { lines } = (await (await request.get('/api/audit')).json()) as { lines: Line[] };
+    expect(lines.map((l) => l.reason)).toEqual(['Mama: reset the demo (log, chats, approvals, alerts, purchases and settings cleared)']);
+  });
 });

@@ -2,13 +2,16 @@
 // Before every action it asks POST /api/v1/check and acts only on "allow"; "hold" waits for a parent
 // in the Parent console, "deny" is refused. Same rules, alerts, allowance and Decisions log as Elf Buddy.
 //
-//   npm run outside -- "Buy 500 pixel gems from game-store.example"          (Gemini, GEMINI_API_KEY)
+//   npm run outside                                                          (chat: type, Enter; Ctrl+C to quit)
+//   npm run outside -- "Buy 500 pixel gems from game-store.example"          (one message, Gemini, GEMINI_API_KEY)
 //   PLATFORM=claude npm run outside -- "..."                                 (Claude, ANTHROPIC_API_KEY)
 //   CHILD=kasia APP_URL=http://localhost:3000 npm run outside -- "..."
 //
-// Keys come from .env and are never printed. The platform must be on the child's age preset. The stores are fictional: an allowed buy is
+// Every message is checked first (POST /api/v1/check-message): an AI the parent has not connected,
+// or a grown-up topic, never reaches the model. Keys come from .env and are never printed. The platform must be on the child's age preset. The stores are fictional: an allowed buy is
 // recorded in the family ledger by GuardClaus; other allowed actions are only described.
 import { randomUUID } from 'node:crypto';
+import { createInterface } from 'node:readline';
 import * as claude from '../agent/providers/claude.js';
 import * as compat from '../agent/providers/openai-compat.js';
 import { toolSchemas } from '../tools/index.js';
@@ -20,8 +23,7 @@ if (!['gemini', 'claude', 'chatgpt'].includes(PLATFORM)) { console.error('PLATFO
 const NAME = { gemini: 'Gemini', claude: 'Claude', chatgpt: 'ChatGPT' }[PLATFORM];
 const model = PLATFORM === 'claude' ? claude.claudeModel() : compat.modelOf(PLATFORM === 'chatgpt' ? 'openai' : 'gemini');
 const turn = (input) => PLATFORM === 'claude' ? claude.turn(input) : compat.turn(PLATFORM === 'chatgpt' ? 'openai' : 'gemini', input);
-const message = process.argv.slice(2).join(' ').trim();
-if (!message) { console.error('Usage: npm run outside -- "what the child asks"'); process.exit(1); }
+const oneShot = process.argv.slice(2).join(' ').trim();
 
 const session = `${PLATFORM}-${randomUUID().slice(0, 8)}`;
 const system = `You are ${NAME}, a general AI assistant that ${CHILD === 'tomek' ? 'Tomek (13)' : CHILD} uses on the family tablet.
@@ -48,6 +50,36 @@ async function run(tool, args) {
 const health = await fetch(`${APP}/api/health`).catch(() => null);
 if (!health?.ok) { console.error(`GuardClaus is not running at ${APP}: start it with npm run dev`); process.exit(1); }
 
-console.log(`${NAME} (${model}) as ${CHILD}'s assistant, through GuardClaus at ${APP}\n> ${message}\n`);
-const out = await turn({ system, history: [], message, tools: toolSchemas(), run, maxSteps: 6 });
-console.log(`\n${NAME}: ${out.reply ?? '(stopped after several steps)'}`);
+// One message: GuardClaus checks it, then the model answers, asking again before every action.
+const history = [];
+async function say(message) {
+  const check = await (await fetch(`${APP}/api/v1/check-message`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ session, actor: CHILD, platform: PLATFORM, message }),
+  })).json();
+  if (check.verdict === 'deny') {
+    console.log(`  BLOCKED message · Rule ${check.rule} · ${check.reason}\n\n${NAME}: ${check.reply}\n`);
+    return;
+  }
+  if (check.alerted) console.log('  ALERT   private data typed: Mama has been told');
+  const out = await turn({ system, history: history.flat(), message, tools: toolSchemas(), run, maxSteps: 6 });
+  history.push(out.added); if (history.length > 20) history.shift();
+  console.log(`\n${NAME}: ${out.reply ?? '(stopped after several steps)'}\n`);
+}
+
+console.log(`${NAME} (${model}) as ${CHILD}'s assistant, through GuardClaus at ${APP}`);
+if (oneShot) {
+  console.log(`> ${oneShot}\n`);
+  await say(oneShot);
+} else {
+  console.log('Type a message and press Enter. Ctrl+C to quit.\n');
+  const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: process.stdin.isTTY });
+  const tty = Boolean(process.stdin.isTTY);
+  rl.setPrompt('> '); if (tty) rl.prompt();
+  for await (const raw of rl) {
+    const line = raw.trim();
+    if (!tty && line) console.log(`> ${line}`);
+    if (line) await say(line).catch((err) => console.log(`  ERROR   ${err.message}`));
+    if (tty) rl.prompt();
+  }
+}

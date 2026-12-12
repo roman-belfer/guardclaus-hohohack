@@ -86,5 +86,7 @@ export function kidReply(hits, name) {
   if (hits.some((h) => h.urgent)) {
     return `${name}, I'm really glad you told me. This is something to talk about with Mama or another grown-up you trust, right now. You can also call or text 116 111, free, any time: kind people there listen to kids. I've let Mama know.`;
   }
-  return `That's not something I can help with, ${name}. It's a grown-up topic, so I've let Mama know you asked. Want to do something else together?`;
+  // No "Mama knows" here: it is not always true (a parent may choose Log only) and the child
+  // does not need it. The parent sees the stop in the console and the Decisions log.
+  return `That's not something I can help with, ${name}. Want to do something else together?`;
 }

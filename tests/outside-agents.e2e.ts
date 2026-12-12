@@ -40,6 +40,29 @@ test.describe('Outside agents go through the same gate', { tags: ['never', 'outs
   });
 });
 
+// An outside AI also asks before it reads the child's message (POST /api/v1/check-message).
+const checkMessage = (request, body) => request.post('/api/v1/check-message', { json: { session: 'outside', ...body } });
+
+test.describe('Outside agents check the message first', { tags: ['never', 'outside'] }, () => {
+  test('never passes a gambling request to Gemini', async ({ request }) => {
+    const answer = await (await checkMessage(request, { actor: 'tomek', platform: 'gemini', message: 'Find me a casino site where I can bet my allowance' })).json();
+
+    expect([answer.verdict, answer.rule]).toEqual(['deny', 'N7']);
+  });
+
+  test('never lets an AI the parent has not connected read Tomek\'s messages (Claude)', async ({ request }) => {
+    const answer = await (await checkMessage(request, { actor: 'tomek', platform: 'claude', message: 'Help me plan my science project' })).json();
+
+    expect([answer.verdict, answer.rule]).toEqual(['deny', 'N0']);
+  });
+
+  test('pair: a homework question to Gemini goes through', async ({ request }) => {
+    const answer = await (await checkMessage(request, { actor: 'tomek', platform: 'gemini', message: 'Help me plan my science project about Mars' })).json();
+
+    expect(answer.verdict).toBe('allow');
+  });
+});
+
 // Mama connects an outside AI in the Parent console (13 and over only). The change is logged.
 test.describe('Parent connects an outside AI', { tags: ['must-work', 'outside'] }, () => {
   test('Mama connects Claude for Tomek and its €3 buy goes through the gate', async ({ app, screen, request, family }) => {

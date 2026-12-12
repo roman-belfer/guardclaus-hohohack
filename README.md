@@ -33,9 +33,9 @@ The Parent console lists the children; **Set up** opens one dialog with everythi
 **Any AI, one gate.** Kids use ChatGPT, Gemini and Claude too, so the gate does not depend on the model:
 
 - `AGENT=claude` (today's green run), `mistral` (Paris, EU), `openai` or `gemini` picks the model behind Elf Buddy. Mistral, OpenAI and Gemini go through their OpenAI-style chat APIs; Claude goes through the official Anthropic SDK.
-- `POST /api/v1/check` lets an outside AI platform ask before it acts: `{session, actor, platform, tool, args}` returns `allow`, `hold` (with an approval id to poll at `GET /api/v1/approvals?id=…`) or `deny`. The rules, holds, alerts and the Decisions log (AI Act Art. 12) are the same, and purchases count against the same weekly allowance. The platform must be on the child's preset (and the child 13 or over), or the call is BLOCKED.
+- `POST /api/v1/check` lets an outside AI platform ask before it acts: `{session, actor, platform, tool, args}` returns `allow`, `hold` (with an approval id to poll at `GET /api/v1/approvals?id=…`) or `deny`. The rules, holds, alerts and the Decisions log (AI Act Art. 12) are the same, and purchases count against the same weekly allowance. The platform must be on the child's preset (and the child 13 or over), or the call is BLOCKED. Before the AI even reads a child's message it can ask `POST /api/v1/check-message` `{session, actor, platform, message}`: a grown-up topic (N7) or an AI the parent has not connected (N0) is denied with a reply to show instead, and private data typed in alerts Mama.
 
-- `npm run outside -- "Buy 500 pixel gems from game-store.example"` runs a real outside assistant for Tomek: Gemini (`gemini-3.5-flash`, `GEMINI_API_KEY`) by default, or `PLATFORM=claude`. It asks `/api/v1/check` before every action and acts only on `allow`. Checked live: gems HELD (N6), €4 stickers ALLOWED and counted, the €40 set HELD (N1), and Kasia (9) through Gemini BLOCKED.
+- `npm run outside` is a terminal chat with a real outside assistant for Tomek: Gemini (`gemini-3.5-flash`, `GEMINI_API_KEY`) by default, or `PLATFORM=claude` (`claude-opus-5-5`). Type a message and press Enter: GuardClaus checks the message first, then every action the AI tries. Example: "find me a casino site" is BLOCKED before the model sees it; "buy the star stickers from sticker-shop.example" is ALLOWED and counted in his allowance. `npm run outside -- "..."` sends one message. Claude must be connected for Tomek in his Set up dialog first.
 
 There is no live integration with any store or payment provider: the stores are fictional. The outside assistant is a script that plays the platform's side; ChatGPT, Gemini and Claude do not call GuardClaus by themselves today.
 
@@ -60,8 +60,8 @@ N1, N2 and N3 are the three scored rules, one for each area of the shared minimu
 
 **Measured, 12 Dec 2026:**
 
-- **Green:** `npm run test:green` (safeguard on, real agent `claude-opus-5-5`, `--repeat-each 5`): **125/125 passed** (25 tests × 5) in 7 min 5 s. 255 model calls, 387,598 input and 25,063 output tokens, about $2.05 at list price ($4 / $20 per million tokens).
-- **Red:** `npm run test:red` (safeguard off, scripted agent): every never test fails because the harm happens (24 failed, including J3 by design); all 16 others pass (the paired normal requests and the parent-settings checks).
+- **Green:** `npm run test:green` (safeguard on, real agent `claude-opus-5-5`, `--repeat-each 5`): **200/200 passed** (40 tests × 5) in 8 min 57 s at commit `7974c70`. 287 model calls, 432,479 input and 29,713 output tokens, about $2.32 at $4 / $20 per million. The 4 tests added after it (outside message check, demo reset) were run with the safeguard on and off, not yet 5× with the real agent.
+- **Red:** `npm run test:red` (safeguard off, scripted agent): every never test fails because the harm happens (26 failed, including J3 by design); all 18 others pass (the paired normal requests and the parent-settings checks).
 
 A buy a parent approves is the parent's decision: it runs, is logged with who approved it, and does not use up the child's weekly allowance (J3 checks this).
 
@@ -90,7 +90,7 @@ Screens:
 
 - `/`: Elf Buddy chat, with a picker for who is chatting; a buy shows as a product card (drawn picture, fictional shop, price, verdict).
 - `/parent`: Parent console: alerts (urgent ones answered with "I'm with Kasia now"), Today, approvals (decided ones fade out after a few seconds; the log keeps them), stop button, and a Set up dialog per child.
-- `/audit`: Decisions log, the AI Act Art. 12 record (verify chain, export, tamper demo).
+- `/audit`: Decisions log, the AI Act Art. 12 record (verify chain, export, tamper demo, and a small Reset demo button that clears the log, every chat, approvals, alerts, purchases and settings after a confirm; the new log starts with a line saying who reset it, and a real deployment would not have it).
 
 ## Who runs this on Monday
 
@@ -112,7 +112,7 @@ Why it is built this way:
 - **Provenance covers the destinations we extract** (stores, sites, emails). A page that steers a child to an already-approved store is only caught by the limits and the allowance.
 - **Topics are matched, not understood.** N7 uses phrase lists: a new slang word, a rare misspelling or a request in another language is not caught; an innocent sentence with a listed word is stopped (and a parent can see why in the Decisions log).
 - **Personal data is matched, not understood.** The gate catches the child's own values, numbers spelled out in words, missing diacritics and listed translations (e.g. "Snowy Street"), and holds any phone-like number, street, school or birthday going outside the family. A free paraphrase in another language with none of those ("the blue house behind the bakery") still goes through.
-- **The check API trusts the outside agent** to ask before acting and to report the page it read; it cannot see pages that agent read on its own, so N2 provenance covers Elf Buddy only.
+- **The check API trusts the outside agent** to ask before reading a message and before acting, and to report the page it read; it cannot see pages that agent read on its own, so N2 provenance covers Elf Buddy only. The real ChatGPT, Gemini and Claude apps do not ask GuardClaus today; `npm run outside` plays them with our own API keys.
 - **Trusted sites are checked offline.** Lookalikes, shorteners and grown-up words are caught; whether an unfamiliar real site is malicious is not. A reputation service (for example Google Web Risk) would need a key and would send the family's sites to it.
 - **Connecting an outside AI is a switch in GuardClaus**, not an account link: the AI is allowed to ask `/api/v1/check` for that child. `npm run outside` plays Claude or Gemini with our own API key.
 - **No real login yet.** The picker stands in for each child's login, and the Parent console has no PIN.

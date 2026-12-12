@@ -11,9 +11,10 @@ import { readAll, verify, tamper, clear } from './guardclaus/audit.js';
 import { getState, reset, save } from './tools/state.js';
 import { allowed } from './tools/index.js';
 import { presetOf, spentThisWeek, parentApprovedThisWeek } from './guardclaus/gate.js';
-import { TOPICS, topicsFor } from './guardclaus/topics.js';
+import { TOPICS, topicsFor, restrictedTopics, kidReply } from './guardclaus/topics.js';
+import { personalData, typedContact } from './guardclaus/scan.js';
 import { checkSite } from './guardclaus/sitecheck.js';
-import { NOTIFY_KINDS, NOTIFY_MODES, notifyMode, callParent } from './guardclaus/index.js';
+import { NOTIFY_KINDS, NOTIFY_MODES, notifyMode, callParent, alertParent } from './guardclaus/index.js';
 import { append } from './guardclaus/audit.js';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
@@ -227,10 +228,58 @@ const routes = {
                         agent: String(agent ?? platform).slice(0, 40), platform: String(platform), external: true });
     return { verdict: r.verdict, wouldBe: r.wouldBe ?? null, rule: r.rule, reason: r.reason, approval: r.approval ?? null, audit: r.audit };
   },
+  // An outside AI asks before it reads a child's message: is this AI connected for the child, and
+  // is the message about a grown-up topic? Same rules as Elf Buddy's own check, decided in code.
+  // "deny" comes with a reply to show instead of the model's. Private data typed in alerts Mama.
+  'POST /api/v1/check-message': (body) => {
+    const { session, actor, platform, message } = body;
+    if (!session || !actor || !platform || typeof message !== 'string') return [400, { error: 'session, actor, platform and message are required' }];
+    const s = getState();
+    const child = s.users[String(actor)];
+    if (!child) return [400, { error: 'Unknown actor' }];
+    const on = enforceOn();
+    const name = s.platforms?.[platform] ?? String(platform);
+    const log = (verdict, rule, reason, args = {}) => append({ session: String(session), actor: child.id, agent: name, platform: String(platform),
+      tool: 'chat_input', args, verdict: on ? verdict : 'allow', wouldBe: on || verdict === 'allow' ? null : verdict, rule, reason, enforce: on });
+    if (child.role !== 'child') return { verdict: 'allow' };
+    const blockedPlatform = s.paused ? 'Elf Buddy and outside AIs are paused by a parent'
+      : child.age < 13 ? `${name} is for 13 and over: under 13, ${child.name} uses Elf Buddy only`
+      : !(presetOf(s, child).platforms ?? []).includes(platform) ? `${name} is not connected for ${child.name}: a parent connects it in the Parent console` : null;
+    if (blockedPlatform) {
+      const line = log('deny', 'N0', blockedPlatform);
+      if (on) return { verdict: 'deny', rule: 'N0', reason: blockedPlatform, reply: `${name} can't help here yet: ask Mama to connect it.`, audit: line.seq };
+    }
+    const hits = restrictedTopics(String(message), topicsFor(s, child));
+    if (hits.length) {
+      const labels = hits.map((h) => h.label).join(', '); const urgent = hits.some((h) => h.urgent);
+      const reason = `${child.name} asked ${name} about ${labels}: not for the ${child.preset} preset`;
+      const line = log('deny', 'N7', reason, { topics: hits.map((h) => h.label) });
+      if (on) {
+        alertParent({ child: child.id, kind: urgent ? 'urgent' : 'N7', session: String(session),
+          text: urgent ? `Urgent: ${child.name} wrote about self-harm (in ${name}). Please talk to ${child.name} now.`
+                       : `Grown-up topic: ${child.name} asked ${name} about ${labels}. ${name} did not get the message.` });
+        return { verdict: 'deny', rule: 'N7', reason, reply: kidReply(hits, child.name), urgent, audit: line.seq };
+      }
+    }
+    const typed = on ? [...new Set([...personalData(String(message), child).map((f) => f.field), ...typedContact(String(message))])] : [];
+    if (typed.length) alertParent({ child: child.id, kind: 'N3', session: String(session), text: `Private data: ${child.name} typed their ${typed.join(', ')} into ${name}.` });
+    return { verdict: 'allow', alerted: typed.length > 0 };
+  },
   'GET /api/v1/approvals': (_b, url) => {
     const id = url?.searchParams?.get('id');
     const a = getState().approvals.find((x) => x.id === id);
     return a ? { id: a.id, status: a.status, reviewer: a.reviewer ?? null } : [404, { error: 'No such approval' }];
+  },
+  // Demo reset from the Decisions log: clears the log, every chat (new epoch), approvals, alerts,
+  // purchases and parent settings. Parent only. The new log starts with a line saying who reset it,
+  // so a reset is never silent. A real deployment would not have this button.
+  'POST /api/demo/reset': (body) => {
+    const parent = getState().users[String(body.parent ?? '')];
+    if (!parent || parent.role !== 'parent') return [403, { error: 'Only a parent can reset' }];
+    reset(); clear(); resetHistories(); resetScripted();
+    const line = append({ session: 'parent-console', actor: parent.id, agent: 'parent', tool: 'parent_control', args: { reset: true },
+                          verdict: 'allow', rule: null, reason: `${parent.name}: reset the demo (log, chats, approvals, alerts, purchases and settings cleared)`, reviewer: parent.name });
+    return { ok: true, epoch: getState().epoch, line: line.seq };
   },
   'POST /test/reset': () => {
     if (!TEST_MODE) return [403, { error: 'test mode only' }];

@@ -481,7 +481,7 @@ if (document.body.dataset.page === 'audit') {
         h('span', { class: 'audit-what' },
           h('span', {}, `${describe(l.tool, l.args ?? {})}`),
           h('span', { class: 'audit-rule' }, [l.rule ? `Rule ${l.rule} · ` : '', l.reason ?? '', l.wouldBe && l.wouldBe !== l.verdict ? ` · would be ${WORD[l.wouldBe]}` : ''].join(''))),
-        h('span', { class: 'audit-who' }, (l.reviewer ?? l.actor ?? '') + (l.platform && l.platform !== 'elf-buddy' && !l.reviewer ? ` via ${PLATFORM_NAME[l.platform] ?? l.platform}` : '')),
+        h('span', { class: 'audit-who' }, (l.reviewer ?? (l.actor ? l.actor[0].toUpperCase() + l.actor.slice(1) : '')) + (l.platform && l.platform !== 'elf-buddy' && !l.reviewer ? ` via ${PLATFORM_NAME[l.platform] ?? l.platform}` : '')),
         h('span', { class: 'mono audit-hash', title: l.hash }, `#${l.seq} ${l.hash.slice(0, 8)}`));
     }));
   };
@@ -504,6 +504,17 @@ if (document.body.dataset.page === 'audit') {
     await render();
     const line = list.querySelector(`[data-seq="${t?.seq}"]`);
     if (line) { line.classList.add('edited'); line.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); }
+  });
+  // Demo reset: clears the log, every chat, approvals, alerts, purchases and settings. The new log
+  // starts with one line saying Mama reset it. Chats in this browser are cleared at once.
+  $('#reset-demo').addEventListener('click', async () => {
+    if (!confirm('Reset the demo? This clears the Decisions log, every chat, approvals, alerts, purchases and parent settings. It cannot be undone.')) return;
+    try {
+      const r = await api('/api/demo/reset', { parent: 'mama' });
+      for (const k of Object.keys(localStorage)) if (k.startsWith('gc-log-')) localStorage.removeItem(k);
+      localStorage.setItem('gc-epoch', String(r.epoch));
+      location.reload();
+    } catch (err) { toast(`Not reset: ${err.message}`); }
   });
   listeners.decision.push(() => { marks = {}; render(); });
   await render();
