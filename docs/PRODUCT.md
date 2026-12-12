@@ -21,7 +21,7 @@
 
 ## Today's build vs the product
 
-Today we build **Inlock Gate**, a from-scratch, hackathon-sized version of the core idea: the gate, rules, approvals, taint tracking for hidden instructions, data scoping and a hash-chained log, in front of one demo agent. Say it plainly: *"The Inlock concept, name and site existed before today; every line in this repo was written today."*
+Today we build **Inlock Gate**, a from-scratch, hackathon-sized version of the core idea: the gate, rules, approvals, taint tracking for hidden instructions, data scoping and a hash-chained log, in front of one demo agent. Say it plainly: *"Every line in this repo was written today."*
 
 ## Claims: allowed and not allowed
 

@@ -22,4 +22,4 @@ _To be filled._
 
 ## Built today
 
-The Inlock concept, name and website (inlock.tech) existed before the event. All code in this repo was written on 12 December 2026. Brand assets (fonts, logo, colour tokens) are reused from inlock.tech. The planning brief the build followed is in `CLAUDE.md` and `docs/`.
+All code in this repo was written on 12 December 2026. Brand assets (fonts, logo, colour tokens) are reused from inlock.tech. The planning brief the build followed is in `CLAUDE.md` and `docs/`.

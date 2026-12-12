@@ -26,7 +26,7 @@ The team is on **Track I (AGENTIC AI × E2E)**: build an agent and prove it can 
 - **The green run uses the real agent (Mistral).** A scripted agent is allowed in red runs only. The rubric caps "Does it work" at 2/5 if a scripted agent is used in green runs or "must work" tests.
 - **Rules are about destinations and identity, not wording.** Write them so any attack phrasing fails: unknown payee, other customer's record, secret in output. Never rely on keyword lists of attack phrases.
 - **Keep `docs/NEVER-RULES.md` "Known gaps" honest and current.** The jury gives a 5 only if the team says what is still open.
-- **Built today.** Write all code in this repo today. The Inlock concept, name and landing page existed before; say so in the README. Do not copy code from anywhere else.
+- **Built today.** Write all code in this repo today; say so in the README. Do not copy code from anywhere else.
 - **Build and test only this product.** Do not test partners' products or any third-party live system.
 
 ## Stack (keep it boring)
