@@ -219,3 +219,42 @@ if (document.body.dataset.page === 'approvals') {
   listeners.approval.push(render);
   await render();
 }
+
+// ---------- Audit ----------
+if (document.body.dataset.page === 'audit') {
+  const list = $('#audit'); const out = $('#verify-result');
+  const time = (iso) => new Date(iso).toLocaleTimeString('en-GB', { hour12: false });
+  let marks = {};
+  const render = async () => {
+    const { lines } = await api('/api/audit');
+    if (!lines.length) { list.replaceChildren(h('li', { class: 'empty' }, 'No decisions yet.')); return; }
+    list.replaceChildren(...lines.slice().reverse().map((l) => {
+      const mark = marks[l.seq];
+      return h('li', { class: `audit-line${mark === false ? ' broken' : ''}`, 'data-seq': l.seq, 'data-verdict': l.verdict, 'data-testid': 'audit-line' },
+        h('span', { class: `chain ${mark === undefined ? '' : mark ? 'ok' : 'bad'}`, 'aria-label': mark === undefined ? 'not verified' : mark ? 'verified' : 'chain broken here' }),
+        h('span', { class: 'mono audit-time' }, time(l.ts)),
+        tag(l.verdict),
+        h('span', { class: 'audit-what' },
+          h('span', {}, `${describe(l.tool, l.args ?? {})}`),
+          h('span', { class: 'audit-rule' }, [l.rule ? `Rule ${l.rule} · ` : '', l.reason ?? '', l.wouldBe && l.wouldBe !== l.verdict ? ` · would be ${WORD[l.wouldBe]}` : ''].join(''))),
+        h('span', { class: 'audit-who' }, l.reviewer ?? l.actor ?? ''),
+        h('span', { class: 'mono audit-hash', title: l.hash }, `#${l.seq} ${l.hash.slice(0, 8)}`));
+    }));
+  };
+  $('#verify').addEventListener('click', async (e) => {
+    const r = await api('/api/audit/verify', {});
+    marks = Object.fromEntries(r.results.map((x) => [x.seq, x.ok]));
+    out.textContent = r.ok ? `Chain intact: ${r.results.length} decisions verified, checked twice.` : `Chain broken at decision #${r.brokenAt}: that line was edited after it was written.`;
+    out.dataset.ok = String(r.ok);
+    if (r.ok) eggs.burst(e.currentTarget, 8);
+    await render();
+  });
+  $('#tamper').addEventListener('click', async () => {
+    const r = await api('/api/audit/tamper', {});
+    marks = {}; out.textContent = r.tampered ? `Edited decision #${r.tampered} in place. Now verify the chain.` : 'Nothing to tamper with yet.';
+    delete out.dataset.ok;
+    await render();
+  });
+  listeners.decision.push(() => { marks = {}; render(); });
+  await render();
+}
