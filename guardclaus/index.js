@@ -85,7 +85,7 @@ export function resolveApproval(id, reviewerId, decision) {
   let result = null;
   if (a.status === 'approved' && (!a.external || a.tool === 'buy_item')) {
     const actor = userOf(s, a.actor);
-    result = TOOLS[a.tool].run(a.args ?? {}, { session: a.session, actor, target: targetFor(a, actor, s) });
+    result = TOOLS[a.tool].run(a.args ?? {}, { session: a.session, actor, target: targetFor(a, actor, s), approvedBy: reviewer.name });
   }
   save();
   const line = append({ session: a.session, actor: a.actor, tool: a.tool, args: a.args, verdict: a.status === 'approved' ? 'allow' : 'deny',

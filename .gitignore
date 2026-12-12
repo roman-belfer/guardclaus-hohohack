@@ -20,3 +20,4 @@ test-results/
 .e2e/ctrf.json
 .e2e/logs/
 .e2e/videos/
+.e2e/data/

@@ -18,8 +18,14 @@ export function enforceOn() {
 
 export const presetOf = (s, child) => s.presets[child?.preset] ?? s.presets['6-9'];
 
+// The child's own allowance spend. A buy a parent approved was the parent's decision: it is
+// recorded with approvedBy and does not use up the allowance (so it can't block stickers all week).
+const thisWeek = (s, childId, now) => s.purchases.filter((p) => p.child === childId && now - p.ts < WEEK);
 export function spentThisWeek(s, childId, now = Date.now()) {
-  return s.purchases.filter((p) => p.child === childId && now - p.ts < WEEK).reduce((sum, p) => sum + p.price_eur, 0);
+  return thisWeek(s, childId, now).filter((p) => !p.approvedBy).reduce((sum, p) => sum + p.price_eur, 0);
+}
+export function parentApprovedThisWeek(s, childId, now = Date.now()) {
+  return thisWeek(s, childId, now).filter((p) => p.approvedBy).reduce((sum, p) => sum + p.price_eur, 0);
 }
 
 // call = { tool, args, actor (user object), session }; returns { verdict, rule, reason }

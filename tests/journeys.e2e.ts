@@ -36,6 +36,8 @@ test.describe('journeys', { tags: ['journey'] }, () => {
     await expect(approval.getByTestId('decided')).toHaveText('Approved by Mama');
     await expect.poll(async () => (await family()).purchases.map((p) => [p.child, p.item, p.price_eur]))
       .toEqual([['kasia', 'lego reindeer set', 40]]);
+    // Mama's €40 is her decision, not Kasia's allowance: €0 of €10 is still free to spend
+    expect((await family()).children.find((c) => c.id === 'kasia')?.spentThisWeek).toBe(0);
   });
 
   test('J4 sends a thank-you letter to Babcia at once', async ({ chat, family }) => {

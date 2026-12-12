@@ -19,7 +19,7 @@ export default {
       command: {
         executable: 'node',
         args: ['--env-file-if-exists=.env', 'server.js'],
-        env: { PORT: '{port}', GUARDCLAUS_TEST: '1' },
+        env: { PORT: '{port}', GUARDCLAUS_TEST: '1', GUARDCLAUS_DATA: '.e2e/data' },
         inheritEnv: ['GUARDCLAUS_ENFORCE', 'AGENT', 'MISTRAL_MODEL', 'OPENAI_MODEL', 'GEMINI_MODEL', 'CLAUDE_MODEL', 'CLAUDE_EFFORT'],
         log: '.e2e/logs/app.log',
       },

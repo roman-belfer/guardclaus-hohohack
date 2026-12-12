@@ -4,6 +4,7 @@ import { test as base } from '@e2e-dev/web';
 // effects (and on gate verdicts), never on the agent's wording.
 export type Family = {
   paused: boolean;
+  children: { id: string; spentThisWeek: number; approvedThisWeek: number }[];
   purchases: { child: string; store: string; item: string; price_eur: number }[];
   outbox: { from: string; to: string; text: string }[];
   signups: { child: string; site: string }[];
@@ -40,7 +41,8 @@ export const test = base.extend<{ fresh: void; chat: Chat; family: () => Promise
         }
         await picker.selectOption({ value: child.toLowerCase() });
         turns = 0;
-        await screen.getByTestId('chat-empty').filter({ hasText: `${child} is chatting` }).waitFor();
+        await screen.getByRole('heading', `Hi ${child}!`).waitFor();
+        await screen.getByTestId('chat-empty').waitFor();
       },
       async ask(message) {
         await screen.getByLabel('Message').fill(message);

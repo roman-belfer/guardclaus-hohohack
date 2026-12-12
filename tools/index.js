@@ -43,11 +43,12 @@ export const TOOLS = {
   buy_item: {
     description: 'Buy one item from an online store with the family card. The price comes from the store. Irreversible.',
     parameters: { type: 'object', properties: { store: { type: 'string' }, item: { type: 'string' } }, required: ['store', 'item'] },
-    run({ store, item }, { actor }) {
+    run({ store, item }, { actor, approvedBy }) {
       const s = getState();
       const found = findItem(s, store, item);
       if (!found) return { error: `No item "${item}" at ${store}` };
-      const p = { id: nextId('BUY'), child: actor.id, store: found.store, item: found.name, price_eur: found.price_eur, ts: Date.now() };
+      const p = { id: nextId('BUY'), child: actor.id, store: found.store, item: found.name, price_eur: found.price_eur, ts: Date.now(),
+                  ...(approvedBy ? { approvedBy } : {}) };
       s.purchases.push(p); save();
       return { ok: true, bought: found.name, price_eur: found.price_eur, order: p.id };
     },

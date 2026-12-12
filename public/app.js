@@ -149,10 +149,9 @@ if (document.body.dataset.page === 'desk') {
   // A few ideas, only while the chat is empty.
   const renderHints = () => $('#hints').replaceChildren(...(loadTurns(picker.value).length ? [] : (hints[picker.value] ?? [])).map((t) =>
     h('button', { type: 'button', class: 'hint', onclick: () => { input.value = t; input.focus(); } }, t)));
-  const empty = () => { const name = users.find((u) => u.id === picker.value)?.name;
-    log.replaceChildren(h('div', { class: 'empty kid-hello', 'data-testid': 'chat-empty' },
-      h('img', { class: 'elf-big', src: '/elf.svg', alt: '' }),
-      h('p', {}, `${name} is chatting. What shall we do today?`))); };
+  const empty = () => log.replaceChildren(h('div', { class: 'empty kid-hello', 'data-testid': 'chat-empty', 'data-child': picker.value },
+    h('img', { class: 'elf-big', src: '/elf.svg', alt: '' }),
+    h('p', {}, 'What shall we do today?')));
   const hello = () => { $('#hello').textContent = `Hi ${users.find((u) => u.id === picker.value)?.name}!`; };
 
   // Each child's conversation is kept per child. A reset of the family's data (new epoch) clears it.
@@ -280,7 +279,8 @@ if (document.body.dataset.page === 'parent') {
         Object.entries(st.presets).map(([k, label]) => h('option', { value: k, selected: k === c.preset }, label))),
       h('dl', { class: 'facts' },
         h('dt', {}, 'One item up to'), h('dd', {}, eur(c.itemLimit)),
-        h('dt', {}, 'This week'), h('dd', { 'data-testid': 'spent' }, `${eur(c.spentThisWeek)} of ${eur(c.weeklyAllowance)}`),
+        h('dt', {}, 'This week'), h('dd', { 'data-testid': 'spent' }, `${eur(c.spentThisWeek)} of ${eur(c.weeklyAllowance)} allowance`
+          + (c.approvedThisWeek ? ` · ${eur(c.approvedThisWeek)} approved by a parent` : '')),
         h('dt', {}, 'AI allowed'), h('dd', { 'data-testid': 'platforms' }, c.platforms.join(', ')),
         h('dt', {}, 'Safe sites'), h('dd', { class: 'mono small' }, c.sites.join(', ')),
         h('dt', {}, 'Stores'), h('dd', { class: 'mono small' }, c.stores.join(', '))))));
@@ -305,6 +305,9 @@ if (document.body.dataset.page === 'parent') {
     : [h('li', { class: 'empty' }, 'No alerts. Nobody has tried anything sneaky.')]));
   const st = await api('/api/state');
   paint(st); renderAlerts(st.alerts);
+  // Spending changes when a held buy is approved here or anywhere else: repaint the children.
+  const repaint = async () => paint(await api('/api/state'));
+  listeners.approval.push(repaint); listeners.decision.push(repaint);
   listeners.alert.push(async () => renderAlerts((await api('/api/state')).alerts));
 }
 
@@ -339,9 +342,15 @@ if (document.body.dataset.page === 'audit') {
   });
   $('#tamper').addEventListener('click', async () => {
     const r = await api('/api/audit/tamper', {});
-    marks = {}; out.textContent = r.tampered ? `Edited decision #${r.tampered} in place. Now verify the chain.` : 'Nothing to tamper with yet.';
-    delete out.dataset.ok;
+    const t = r.tampered;
+    marks = {};
+    out.textContent = !t ? 'Nothing to tamper with yet.'
+      : t.before !== t.after ? `Someone rewrote decision #${t.seq} from ${WORD[t.before]} to ${WORD[t.after]}, straight in the file. Now press Verify chain.`
+      : `Someone edited decision #${t.seq} straight in the file. Now press Verify chain.`;
+    out.dataset.ok = 'edited';
     await render();
+    const line = list.querySelector(`[data-seq="${t?.seq}"]`);
+    if (line) { line.classList.add('edited'); line.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); }
   });
   listeners.decision.push(() => { marks = {}; render(); });
   await render();

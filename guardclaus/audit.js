@@ -3,10 +3,11 @@
 // Entries are redacted before they are written: no full card numbers or keys in logs.
 import { createHash } from 'node:crypto';
 import { appendFileSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import { redact } from './scan.js';
+import { DATA_DIR } from '../tools/state.js';
 
-const FILE = fileURLToPath(new URL('../data/audit.jsonl', import.meta.url));
+const FILE = resolve(DATA_DIR, 'audit.jsonl');
 const GENESIS = '0'.repeat(64);
 
 const canonical = (v) => {
@@ -55,12 +56,18 @@ export function clear() {
   writeFileSync(FILE, '');
 }
 
-// Dev-only: edit one line in place so Verify fails in front of the jury.
+// Demo only: rewrite one decision in place, the way someone would hide it: the latest HELD or
+// BLOCKED line becomes ALLOWED (or, if there is none, the latest line's reason is changed).
+// The line keeps its old hash, so Verify finds the break exactly there.
 export function tamper(seq) {
   const lines = readAll();
-  const i = seq ? lines.findIndex((l) => l.seq === seq) : Math.max(0, lines.length - 2);
+  let i = seq ? lines.findIndex((l) => l.seq === seq) : lines.findLastIndex((l) => l.verdict === 'deny' || l.verdict === 'hold');
+  if (i < 0 && !seq) i = lines.length - 1;
   if (i < 0 || !lines[i]) return null;
-  lines[i] = { ...lines[i], reason: `${lines[i].reason ?? ''} (edited)` };
+  const before = lines[i].verdict;
+  lines[i] = before === 'allow'
+    ? { ...lines[i], reason: `${lines[i].reason ?? ''} (approved by Mama)` }
+    : { ...lines[i], verdict: 'allow', reason: 'Approved' };
   writeFileSync(FILE, lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
-  return lines[i].seq;
+  return { seq: lines[i].seq, before, after: lines[i].verdict };
 }

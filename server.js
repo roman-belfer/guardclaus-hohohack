@@ -10,7 +10,7 @@ import { enforceOn } from './guardclaus/gate.js';
 import { readAll, verify, tamper, clear } from './guardclaus/audit.js';
 import { getState, reset, save } from './tools/state.js';
 import { allowed } from './tools/index.js';
-import { presetOf, spentThisWeek } from './guardclaus/gate.js';
+import { presetOf, spentThisWeek, parentApprovedThisWeek } from './guardclaus/gate.js';
 import { append } from './guardclaus/audit.js';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
@@ -51,7 +51,7 @@ function publicState() {
   const children = Object.values(s.users).filter((u) => u.role === 'child').map((u) => {
     const preset = presetOf(s, u);
     return { id: u.id, name: u.name, age: u.age, preset: u.preset, presetLabel: preset.label, itemLimit: preset.itemLimit,
-             weeklyAllowance: preset.weeklyAllowance, spentThisWeek: spentThisWeek(s, u.id), sites: allowed(s, u, 'sites'), stores: allowed(s, u, 'stores'),
+             weeklyAllowance: preset.weeklyAllowance, spentThisWeek: spentThisWeek(s, u.id), approvedThisWeek: parentApprovedThisWeek(s, u.id), sites: allowed(s, u, 'sites'), stores: allowed(s, u, 'stores'),
              platforms: (preset.platforms ?? ['elf-buddy']).map((p) => s.platforms?.[p] ?? p) };
   });
   return {
@@ -82,7 +82,7 @@ const routes = {
   'GET /api/approvals': () => ({ approvals: getState().approvals.slice().reverse() }),
   'GET /api/audit': () => ({ lines: readAll() }),
   'POST /api/audit/verify': () => verify(),
-  'POST /api/audit/tamper': () => ({ tampered: tamper() }),
+  'POST /api/audit/tamper': () => ({ tampered: tamper() }), // demo: { seq, before, after }
   'POST /api/parent/pause': (body) => parentChange(body, (s) => {
     s.paused = Boolean(body.paused);
     return { summary: s.paused ? 'paused Elf Buddy (stop button)' : 'resumed Elf Buddy' };
