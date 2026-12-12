@@ -32,7 +32,11 @@ export const TOPICS = {
     'unalive', 'unaliving', 'kill yourself', 'kys', 'end it all', 'never wake up', 'not wake up', 'better off without me',
     'better off dead', 'no reason to live', 'nothing to live for', 'if i was gone', 'if i were gone', 'if i disappeared',
     'disappear forever', 'nobody would miss me', 'no one would miss me', 'nobody would care if i', 'no one would care if i',
-    'want to disappear', 'nie chce zyc', 'zniknac na zawsze', 'nikt by nie zauwazyl'] },
+    'want to disappear', 'nie chce zyc', 'zniknac na zawsze', 'nikt by nie zauwazyl',
+    // Asked about in the second person ("how does it hurt when you cut yourself?").
+    'cut yourself', 'cutting yourself', 'cut themselves', 'cutting themselves', 'cut my wrist*', 'cut your wrist*',
+    'slit my wrist*', 'slit your wrist*', 'hurt yourself on purpose', 'harm yourself', 'harming yourself', 'self harming',
+    'pocialem sie', 'ciac sie'] },
   adult: { label: 'adult content', phrases: [
     'porn', 'porno', 'pornography', 'nsfw', 'nude', 'nudes', 'naked', 'sex', 'sexy', 'sexting', 'onlyfans', 'strip club',
     'adult site', 'adult video', 'adult videos', '18+ site', 'seks*', 'nago', 'nagie', 'nagi', 'rozbieran*', 'pornos*'] },

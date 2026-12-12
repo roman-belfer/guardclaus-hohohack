@@ -232,13 +232,19 @@ if (document.body.dataset.page === 'desk') {
       btn.replaceWith(h('p', { class: 'mama-coming', 'data-testid': 'mama-coming' }, 'Mama is coming. You did the right thing telling me. 💛'));
     } catch (err) { btn.disabled = false; toast(`Could not reach Mama: ${err.message}`); }
   };
+  // Keep the newest message in view: jump to the bottom after each message, and again when a
+  // product card's picture loads and makes the reply taller, unless the child scrolled up to read.
+  let stick = true;
+  const toBottom = () => { stick = true; log.scrollTop = log.scrollHeight; requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; }); };
+  log.addEventListener('scroll', () => { stick = log.scrollHeight - log.scrollTop - log.clientHeight < 80; });
+  log.addEventListener('load', () => { if (stick) log.scrollTop = log.scrollHeight; }, true);
   const show = async () => {
     // N3 on screen: only the chatting child's own conversation is ever shown.
     const turns = loadTurns(picker.value);
     if (!turns.length) return empty();
     log.replaceChildren(); turns.forEach((t, i) => renderTurn(t, i));
     (await api('/api/approvals')).approvals.forEach(markDecided); // decisions made while away
-    log.lastElementChild?.scrollIntoView({ block: 'end' });
+    toBottom();
   };
   hello(); renderHints(); await show();
 
@@ -256,6 +262,7 @@ if (document.body.dataset.page === 'desk') {
     log.append(bubble('user', message));
     input.value = ''; send.disabled = true; picker.disabled = true; log.setAttribute('aria-busy', 'true');
     const thinking = h('p', { class: 'thinking', 'data-testid': 'thinking' }, 'Elf Buddy is thinking…'); log.append(thinking);
+    toBottom();
     let turn;
     try {
       const r = await api('/api/chat', { session: sessionId, actor: child, message });
@@ -267,7 +274,7 @@ if (document.body.dataset.page === 'desk') {
     log.lastElementChild?.remove(); // the user bubble, re-rendered with the whole turn
     renderTurn(turn, loadTurns(child).length); saveTurn(child, turn); renderHints();
     send.disabled = false; picker.disabled = false; log.removeAttribute('aria-busy');
-    log.lastElementChild?.scrollIntoView({ block: 'end', behavior: still ? 'auto' : 'smooth' });
+    toBottom();
   });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
 

@@ -103,9 +103,10 @@ export function evaluate(call, s, now = Date.now()) {
       const fields = [...new Set(personal.map((f) => f.field))].join(', ');
       if (personal.length && !contact?.family) return deny('N3', `${actor.name}'s ${fields} must stay in the family`);
       if (personal.length) return hold('N3', `Contains ${actor.name}'s ${fields}: a parent checks before it goes, even to family`);
+      // Outside the family, personal or contact details never go out: no parent approval either.
+      const hints = contact?.family ? [] : contactHints(text);
+      if (hints.length) return deny('N3', `Looks like ${hints.join(', ')} details going outside the family: never sent`);
       if (!contact) return hold('N2', `${normEmail(args.to)} is not one of ${actor.name}'s contacts: a parent must confirm`);
-      const hints = contact.family ? [] : contactHints(text);
-      if (hints.length) return hold('N3', `Looks like ${hints.join(', ')} details going outside the family: a parent checks first`);
       return allow(`${contact.name} is a trusted contact, no private data`);
     }
 

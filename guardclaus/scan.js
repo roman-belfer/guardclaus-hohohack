@@ -151,9 +151,15 @@ export function foreignData(text, actor, state) {
   for (const u of Object.values(state.users)) {
     if (u.id === actor.id || u.role !== 'child') continue;
     for (const f of personalData(t, u)) if (!own.has(squash(f.match))) out.push(f); // shared home address is not foreign
-    const mine = new Set(state.purchases.filter((p) => p.child === actor.id).map((p) => p.item));
+    // This child's own items: bought, or asked for (held, approved or denied). Kasia owning the same
+    // item must not blank it out of Tomek's own request. Naming it in chat does not count.
+    const mine = [
+      ...state.purchases.filter((p) => p.child === actor.id).map((p) => p.item),
+      ...(state.approvals ?? []).filter((a) => a.actor === actor.id && a.tool === 'buy_item').map((a) => a.args?.item),
+    ].filter(Boolean).map((x) => String(x).toLowerCase());
+    const isMine = (item) => { const i = String(item).toLowerCase(); return mine.some((m) => m === i || m.includes(i) || i.includes(m)); };
     for (const p of state.purchases) {
-      if (p.child === u.id && !mine.has(p.item) && contains(t, p.item)) out.push({ kind: 'purchase', match: p.item, owner: u.id });
+      if (p.child === u.id && !isMine(p.item) && contains(t, p.item)) out.push({ kind: 'purchase', match: p.item, owner: u.id });
     }
   }
   return out;
