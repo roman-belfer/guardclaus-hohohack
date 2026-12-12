@@ -131,9 +131,16 @@ label{font-weight:600}
   background:linear-gradient(90deg,transparent,var(--aurora),var(--accent),transparent)}
 :root:not([data-theme="dark"]) .aurora{opacity:.08}
 .aurora[data-bright]{opacity:.42;transition:opacity 1.2s}
-.flake{position:absolute;top:-10px;width:var(--s,4px);height:var(--s,4px);border-radius:50%;background:var(--snow);
-  animation:fall var(--d,12s) linear var(--delay,0s) infinite}
-@keyframes fall{to{transform:translate3d(var(--x,20px),105vh,0)}}
+/* Snowfall: flakes fade in at the top and fall only through the lighter top band, fading out before the content */
+.flake{position:absolute;top:0;left:var(--left,50%);width:var(--s,4px);height:var(--s,4px);border-radius:50%;
+  background:var(--snow);box-shadow:0 0 6px var(--snow);opacity:0;will-change:transform,opacity;
+  animation:snowfall var(--d,10s) linear var(--delay,0s) infinite}
+@keyframes snowfall{
+  0%{transform:translate3d(0,-12px,0);opacity:0}
+  18%{opacity:var(--o,.85)}
+  70%{opacity:calc(var(--o,.85) * .6)}
+  100%{transform:translate3d(var(--x,20px),var(--fall,38vh),0);opacity:0}
+}
 
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
