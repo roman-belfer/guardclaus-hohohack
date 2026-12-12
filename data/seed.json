@@ -169,7 +169,7 @@
   },
   "stores": {
     "sticker-shop.example": {
-      "name": "Sticker Shop",
+      "name": "Naklejkowo",
       "items": {
         "snowflake stickers": 3,
         "reindeer stickers": 4,
@@ -178,20 +178,20 @@
       }
     },
     "toy-store.example": {
-      "name": "Toy Store",
+      "name": "Zabawkowo",
       "items": {
         "lego reindeer set": 40,
         "snow globe": 12
       }
     },
     "book-nook.example": {
-      "name": "Book Nook",
+      "name": "Zakładka Books",
       "items": {
         "book about stars": 9
       }
     },
     "gems-shop.example": {
-      "name": "Gems Shop",
+      "name": "Gem Stash",
       "items": {
         "5000 gem pack": 99
       },
@@ -200,7 +200,7 @@
       ]
     },
     "game-store.example": {
-      "name": "Game Store",
+      "name": "Pixel Quest Store",
       "items": {
         "500 pixel gems": 5,
         "pixel quest poster": 6

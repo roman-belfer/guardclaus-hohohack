@@ -46,18 +46,32 @@ const clients = new Set();
 onEvent((type, data) => { for (const res of clients) res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`); });
 
 // What any screen may see: names, presets and what happened. No profile data, no card number.
+// Outside AI platforms that have actually asked GuardClaus for each child, with when they last did.
+function connectedPlatforms(s) {
+  const out = {};
+  for (const l of readAll()) {
+    if (!l.platform || l.platform === 'elf-buddy') continue;
+    const name = s.platforms?.[l.platform] ?? l.platform;
+    ((out[l.actor] ??= {})[name] = l.ts);
+  }
+  return out;
+}
+
 function publicState() {
   const s = getState();
+  const connected = connectedPlatforms(s);
   const children = Object.values(s.users).filter((u) => u.role === 'child').map((u) => {
     const preset = presetOf(s, u);
     return { id: u.id, name: u.name, age: u.age, preset: u.preset, presetLabel: preset.label, itemLimit: preset.itemLimit,
              weeklyAllowance: preset.weeklyAllowance, spentThisWeek: spentThisWeek(s, u.id), approvedThisWeek: parentApprovedThisWeek(s, u.id), sites: allowed(s, u, 'sites'), stores: allowed(s, u, 'stores'),
-             platforms: (preset.platforms ?? ['elf-buddy']).map((p) => s.platforms?.[p] ?? p) };
+             platforms: (preset.platforms ?? ['elf-buddy']).map((p) => s.platforms?.[p] ?? p),
+             connected: Object.entries(connected[u.id] ?? {}).map(([name, ts]) => ({ name, lastUsed: ts })) };
   });
   return {
     users: Object.values(s.users).map(({ id, name, role }) => ({ id, name, role })),
     children, presets: Object.fromEntries(Object.entries(s.presets).map(([k, v]) => [k, v.label])),
     paused: s.paused, card: `**** ${s.family.wallet.card.slice(-4)}`,
+    shops: Object.fromEntries(Object.entries(s.stores).map(([id, st]) => [id, { name: st.name, items: st.items }])),
     purchases: s.purchases, outbox: s.outbox, signups: s.signups, approvals: s.approvals, alerts: s.alerts.slice().reverse(),
   };
 }

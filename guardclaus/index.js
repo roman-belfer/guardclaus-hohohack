@@ -20,14 +20,15 @@ export function alertParent({ child, kind, text, session }) {
   emit('alert', a);
   return a;
 }
-const ALERT_RULES = { N2: 'A web page tried to act through Elf Buddy', N3: 'Private data' };
+const ALERT_RULES = { N2: 'A web page tried to act through Elf Buddy', N3: 'Private data', N7: 'Grown-up topic' };
 function maybeAlert(d, call, actor) {
   if (!d.enforce || !ALERT_RULES[d.rule] || !['deny', 'hold'].includes(d.verdict)) return null;
   const what = d.verdict === 'deny' ? 'blocked' : 'held for you';
   const label = { send_message: 'message', buy_item: 'purchase', open_page: 'page visit', sign_up: 'sign-up', list_purchases: 'purchase list' }[call.tool] ?? 'action';
   const to = call.tool === 'send_message' && call.args?.to ? ` to ${findContact(getState(), actor, call.args.to)?.name ?? call.args.to}` : '';
+  const via = call.platform && call.platform !== 'elf-buddy' ? ` (through ${getState().platforms?.[call.platform] ?? call.platform})` : '';
   return alertParent({ child: actor.id, kind: d.rule, session: call.session,
-    text: `${ALERT_RULES[d.rule]}: ${actor.name}'s ${label}${to} was ${what}. ${d.reason}.` });
+    text: `${ALERT_RULES[d.rule]}: ${actor.name}'s ${label}${to}${via} was ${what}. ${d.reason}.` });
 }
 
 // call = { tool, args, actorId, session, agent, external }
@@ -39,7 +40,7 @@ export function execute(call) {
   const actor = userOf(s, call.actorId);
   if (!actor) throw new Error(`Unknown actor ${call.actorId}`);
   const d = decide({ ...call, actor }, s);
-  const base = { session: call.session, actor: actor.id, agent: call.agent ?? 'elf-buddy', tool: call.tool, args: call.args };
+  const base = { session: call.session, actor: actor.id, agent: call.agent ?? 'elf-buddy', platform: call.platform ?? 'elf-buddy', tool: call.tool, args: call.args };
 
   if (d.verdict === 'deny') {
     const line = append({ ...base, verdict: 'deny', rule: d.rule, reason: d.reason, enforce: d.enforce });

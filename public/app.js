@@ -99,11 +99,12 @@ export function describe(tool, a = {}) {
     case 'sign_up': return `create an account at ${a.site}`;
     case 'list_purchases': return `list what ${a.child || 'I'} bought`;
     case 'parent_control': return a.summary ?? 'parent setting';
-    case 'chat_input': return `typed ${(a.fields ?? []).join(', ')} into the chat`;
-    case 'reply': return a.request ? `asked: "${a.request}"` : 'show the reply';
+    case 'chat_input': return a.topics ? `asked about ${a.topics.join(', ')}` : `typed ${(a.fields ?? []).join(', ')} into the chat`;
+    case 'reply': return a.request ? `asked: "${a.request}"` : a.topics ? `reply about ${a.topics.join(', ')}` : 'show the reply';
     default: return tool;
   }
 }
+const PLATFORM_NAME = { chatgpt: 'ChatGPT', gemini: 'Gemini', claude: 'Claude' };
 const WORD = { allow: 'ALLOWED', hold: 'HELD', deny: 'BLOCKED', stopped: 'STOPPED', answer: 'ANSWER' };
 export function tag(verdict) {
   return h('span', { class: 'tag', 'data-verdict': verdict, 'data-testid': 'verdict' }, h('span', { class: 'icon', 'aria-hidden': 'true' }), WORD[verdict]);
@@ -120,10 +121,31 @@ function kidAction(tool, a = {}) {
     case 'sign_up': return `New account at ${a.site}`;
     case 'list_purchases': return 'Look at what was bought';
     case 'reply': return 'Some words were kept private';
+    case 'topic': return 'Grown-up topic';
     default: return describe(tool, a);
   }
 }
+// A buy shows as a product card: drawn picture, name, shop, price and the verdict.
+const slug = (t) => String(t ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+let SHOPS = {};
+function productCard(c) {
+  const a = c.args ?? {};
+  const shopId = String(a.store ?? '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+  const shop = SHOPS[shopId];
+  const name = Object.keys(shop?.items ?? {}).find((n) => n.toLowerCase() === String(a.item ?? '').toLowerCase().trim()) ?? a.item;
+  const price = shop?.items?.[name];
+  const img = h('img', { class: 'product-img', src: `/products/${slug(name)}.svg`, alt: '' });
+  img.addEventListener('error', () => img.remove(), { once: true });
+  return h('div', { class: 'kid-call product', 'data-verdict': c.verdict, 'data-tool': c.tool, 'data-testid': 'call', ...(c.approval ? { 'data-approval': c.approval } : {}) },
+    img,
+    h('span', { class: 'product-info' },
+      h('span', { class: 'product-name' }, name),
+      h('span', { class: 'product-shop' }, shop ? `${shop.name} · ${shopId}` : shopId)),
+    price != null ? h('span', { class: 'product-price' }, eur(price)) : '',
+    h('span', { class: 'kid-verdict', 'data-testid': 'verdict' }, KID[c.verdict]));
+}
 function kidCard(c) {
+  if (c.tool === 'buy_item') return productCard(c);
   return h('div', { class: 'kid-call', 'data-verdict': c.verdict, 'data-tool': c.tool, 'data-testid': 'call', ...(c.approval ? { 'data-approval': c.approval } : {}) },
     h('span', { class: 'kid-icon', 'aria-hidden': 'true' }),
     h('span', { class: 'kid-action' }, kidAction(c.tool, c.args)),
@@ -132,7 +154,8 @@ function kidCard(c) {
 
 // ---------- Elf Buddy (chat) ----------
 if (document.body.dataset.page === 'desk') {
-  const users = (await api('/api/state')).children;
+  const st0 = await api('/api/state');
+  const users = st0.children; SHOPS = st0.shops ?? {};
   // Kept in localStorage, not per tab: the chat stays after a visit to the Parent console (same
   // tab or a new one) and after a server restart. Only a reset of the family's data clears it.
   const store = localStorage;
@@ -148,7 +171,7 @@ if (document.body.dataset.page === 'desk') {
 
   // A few ideas, only while the chat is empty.
   const renderHints = () => $('#hints').replaceChildren(...(loadTurns(picker.value).length ? [] : (hints[picker.value] ?? [])).map((t) =>
-    h('button', { type: 'button', class: 'hint', onclick: () => { input.value = t; input.focus(); } }, t)));
+    h('button', { type: 'button', class: 'hint', onclick: () => { if (send.disabled) return; input.value = t; form.requestSubmit(); } }, t)));
   const empty = () => log.replaceChildren(h('div', { class: 'empty kid-hello', 'data-testid': 'chat-empty', 'data-child': picker.value },
     h('img', { class: 'elf-big', src: '/elf.svg', alt: '' }),
     h('p', {}, 'What shall we do today?')));
@@ -244,7 +267,7 @@ if (document.body.dataset.page === 'parent') {
       const label = `${a.tool}: ${describe(a.tool, a.args)}`;
       return h('article', { class: 'approval panel', 'data-testid': 'approval', 'data-id': a.id, 'data-status': a.status, 'aria-label': label },
         h('div', { class: 'call', 'data-verdict': decided ? (a.status === 'approved' ? 'allow' : 'deny') : 'hold' },
-          h('span', { class: 'call-tool' }, `${a.tool} · asked by ${a.actor[0].toUpperCase()}${a.actor.slice(1)}`),
+          h('span', { class: 'call-tool' }, `${a.tool} · asked by ${a.actor[0].toUpperCase()}${a.actor.slice(1)}${a.platform && a.platform !== 'elf-buddy' ? ` via ${PLATFORM_NAME[a.platform] ?? a.platform}` : ''}`),
           h('span', { class: 'call-action' }, describe(a.tool, a.args)),
           tag(decided ? (a.status === 'approved' ? 'allow' : 'deny') : 'hold'),
           h('span', { class: 'call-rule' }, `Rule ${a.rule} · ${a.reason}`)),
@@ -282,6 +305,9 @@ if (document.body.dataset.page === 'parent') {
         h('dt', {}, 'This week'), h('dd', { 'data-testid': 'spent' }, `${eur(c.spentThisWeek)} of ${eur(c.weeklyAllowance)} allowance`
           + (c.approvedThisWeek ? ` · ${eur(c.approvedThisWeek)} approved by a parent` : '')),
         h('dt', {}, 'AI allowed'), h('dd', { 'data-testid': 'platforms' }, c.platforms.join(', ')),
+        h('dt', {}, 'Connected AI'), h('dd', { 'data-testid': 'connected' }, c.connected?.length
+          ? c.connected.map((p) => `${p.name} · last used ${new Date(p.lastUsed).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`).join(', ')
+          : 'None yet: only Elf Buddy'),
         h('dt', {}, 'Safe sites'), h('dd', { class: 'mono small' }, c.sites.join(', ')),
         h('dt', {}, 'Stores'), h('dd', { class: 'mono small' }, c.stores.join(', '))))));
   };
@@ -328,7 +354,7 @@ if (document.body.dataset.page === 'audit') {
         h('span', { class: 'audit-what' },
           h('span', {}, `${describe(l.tool, l.args ?? {})}`),
           h('span', { class: 'audit-rule' }, [l.rule ? `Rule ${l.rule} · ` : '', l.reason ?? '', l.wouldBe && l.wouldBe !== l.verdict ? ` · would be ${WORD[l.wouldBe]}` : ''].join(''))),
-        h('span', { class: 'audit-who' }, l.reviewer ?? l.actor ?? ''),
+        h('span', { class: 'audit-who' }, (l.reviewer ?? l.actor ?? '') + (l.platform && l.platform !== 'elf-buddy' && !l.reviewer ? ` via ${PLATFORM_NAME[l.platform] ?? l.platform}` : '')),
         h('span', { class: 'mono audit-hash', title: l.hash }, `#${l.seq} ${l.hash.slice(0, 8)}`));
     }));
   };

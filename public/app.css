@@ -348,3 +348,18 @@ body[data-page="desk"] #send{border-radius:999px;min-height:52px;padding:0 26px;
 body[data-page="desk"] .thinking{display:flex;align-items:center;gap:8px}
 body[data-page="desk"] .thinking::before{content:"";width:28px;height:28px;background:url("/elf.svg") center/contain no-repeat}
 body[data-page="desk"] .alerted{color:var(--kid-gold);margin-left:50px}
+.alert-item[data-kind="urgent"]{border:2px solid var(--deny);background:var(--deny-tint)}
+.alert-item[data-kind="urgent"] .alert-text{font-weight:700;color:var(--deny)}
+
+/* Product card inside Elf Buddy's reply */
+.kid-call.product{display:grid;grid-template-columns:56px 1fr auto;grid-template-rows:auto auto;gap:2px 12px;align-items:center;
+  border-radius:16px;padding:8px 12px 8px 8px;min-width:min(100%,320px);background:#fff}
+.product-img{grid-row:1 / span 2;width:56px;height:56px;border-radius:12px}
+.product-info{display:grid;gap:1px;min-width:0}
+.product-name{font-weight:700;font-size:15px}
+.product-name::first-letter{text-transform:uppercase}
+.product-shop{font-size:12.5px;color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.product-price{grid-column:3;grid-row:1;font:800 17px/1 var(--font-display);text-align:right}
+.kid-call.product .kid-verdict{grid-column:2 / -1;grid-row:2;justify-self:end;font-size:13.5px}
+.kid-call.product .kid-verdict::before{content:none}
+.kid-call.product .kid-verdict::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px;background:currentColor;vertical-align:1px}

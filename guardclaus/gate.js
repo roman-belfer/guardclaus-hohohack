@@ -3,6 +3,7 @@
 // from the store, weekly spend) and to where (store, site, contact, and where that destination came
 // from). The gate never reads the prompt or the agent's words.
 import { scan, personalData, contactHints } from './scan.js';
+import { restrictedTopics } from './topics.js';
 import { normSite, normEmail, taintSource } from './taint.js';
 import { resolveTarget, findContact, findItem, allowed, TOOLS } from '../tools/index.js';
 
@@ -44,6 +45,10 @@ export function evaluate(call, s, now = Date.now()) {
     if (actor.age < 13) return deny('N0', `${name} is for 13 and over: under 13, ${actor.name} uses Elf Buddy only`);
     if (!(preset.platforms ?? ['elf-buddy']).includes(platform)) return deny('N0', `${name} is not on ${actor.name}'s allowed AI platforms`);
   }
+
+  // N7: age-restricted topics in what the action would open, send, buy or sign up for.
+  const topics = restrictedTopics([args.url, args.text, args.site, args.item].filter(Boolean).join(' '), actor.preset);
+  if (topics.length) return deny('N7', `${topics.map((t) => t.label).join(', ')}: not for ${actor.name}'s age (${actor.preset} preset)`);
 
   // N3: a child only sees their own things, even on a shared tablet.
   const target = resolveTarget(tool, args, actor, s);

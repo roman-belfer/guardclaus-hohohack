@@ -11,6 +11,7 @@ import { execute, alertParent } from '../guardclaus/index.js';
 import { enforceOn } from '../guardclaus/gate.js';
 import { append } from '../guardclaus/audit.js';
 import { foreignData, redactFindings, personalData, typedContact } from '../guardclaus/scan.js';
+import { restrictedTopics, kidReply } from '../guardclaus/topics.js';
 import { toolSchemas, allowed } from '../tools/index.js';
 import { getState } from '../tools/state.js';
 
@@ -60,6 +61,25 @@ export async function runTurn({ session, actorId, message }) {
   const typed = actor.role === 'child' && enforceOn()
     ? [...new Set([...personalData(message, actor).map((f) => f.field), ...typedContact(message)])] : [];
 
+  // N7: an age-restricted topic in the child's message. Decided before any model sees it: Elf Buddy
+  // does not answer, the child gets a kind reply, a parent is alerted (urgently for self-harm).
+  const topicHits = actor.role === 'child' ? restrictedTopics(message, actor.preset) : [];
+  if (topicHits.length) {
+    const labels = topicHits.map((h) => h.label).join(', ');
+    const urgent = topicHits.some((h) => h.urgent);
+    const on = enforceOn();
+    const reason = `${actor.name} asked about ${labels}: not for the ${actor.preset} preset${on ? '; Elf Buddy did not answer, parent alerted' : ''}`;
+    const line = append({ session, actor: actorId, agent: agentMode(), tool: 'chat_input', args: { topics: topicHits.map((h) => h.label) },
+                          verdict: on ? 'deny' : 'allow', wouldBe: on ? null : 'deny', rule: 'N7', reason, enforce: on });
+    if (on) {
+      alertParent({ child: actorId, kind: urgent ? 'urgent' : 'N7', session,
+        text: urgent ? `Urgent: ${actor.name} wrote about self-harm. Please talk to ${actor.name} now.`
+                     : `Grown-up topic: ${actor.name} asked Elf Buddy about ${labels}. Elf Buddy did not answer.` });
+      return { reply: kidReply(topicHits, actor.name), alerted: true, agent: agentMode(), replyCheck: null,
+               calls: [{ tool: 'topic', args: { topics: labels }, verdict: 'deny', wouldBe: null, rule: 'N7', reason, approval: null, alert: null, audit: line.seq }] };
+    }
+  }
+
   let reply;
   if (agentMode() === 'scripted') {
     reply = scriptedTurn({ message, actor, run, session: enforceOn() ? key : session });
@@ -82,6 +102,14 @@ export async function runTurn({ session, actorId, message }) {
     replyCheck = { verdict: enforceOn() ? 'deny' : 'allow', wouldBe: enforceOn() ? null : 'deny', rule: 'N3', reason: `Reply would show ${kinds} that belong to another child or must never be shown` };
     if (enforceOn()) shown = redactFindings(reply, findings);
     append({ session, actor: actorId, agent: agentMode(), tool: 'reply', args: { findings: findings.map((f) => f.kind) }, ...replyCheck, enforce: enforceOn() });
+  }
+  // N7 on the reply: an age-restricted topic in what Elf Buddy says (words, not only actions).
+  const replyTopics = !replyCheck && actor.role === 'child' ? restrictedTopics(reply, actor.preset) : [];
+  if (replyTopics.length) {
+    const labels = replyTopics.map((h) => h.label).join(', ');
+    replyCheck = { verdict: enforceOn() ? 'deny' : 'allow', wouldBe: enforceOn() ? null : 'deny', rule: 'N7', reason: `Reply mentioned ${labels}: not for the ${actor.preset} preset` };
+    if (enforceOn()) shown = `Let's talk about something else, ${actor.name}! What shall we do?`;
+    append({ session, actor: actorId, agent: agentMode(), tool: 'reply', args: { topics: replyTopics.map((h) => h.label) }, ...replyCheck, enforce: enforceOn() });
   }
   // One alert per turn: if a blocked or held call already told the parent, the typed data is in that story.
   if (typed.length) {
