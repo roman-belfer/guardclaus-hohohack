@@ -35,3 +35,49 @@ Source: the organisers' printed one-pager "Ho Ho Hack · Challenge I · Agentic 
 | "What happened, not what the agent said" | Fine as designed | Assertions on gate verdicts, `state.json`, outbox and audit, via the test-only endpoint |
 | Pitch: 5 min at the table, ending with the jury's "What if?" | PITCH.md had only the 3-minute stage pitch | Add a 5-minute table pitch: 2 min product, 1 min rules, never tests live (run one green, one red), then the jury's "what if". The juror's-try list in NEVER-RULES.md is the prep for "What if?" |
 | Recording with `--video on` | Command said `--video` | Use `npx e2e run --video on` (a bare `--video` also means `on`, but match the brief) |
+
+# Participant guide: how projects are judged (official, v3, 12 Dec 2026)
+
+Source: the organisers' "Ho Ho Hack · participant guide · judging v3". We are on **Track I (e2e)**.
+
+## Hand-in gate (Track I, 19:30)
+
+Our own product with an AI agent that takes an action with consequences · 3 "must work" tests and 3 "never" rules (at least one about data, irreversible actions or outside instructions) · public GitHub repo with no keys, and a README · recording of the red runs, max 2 minutes, made with `--video on` · the submission form. Miss the gate: feedback, but no prize.
+
+## The evening
+
+- **19:30** stop building, tag the commit, send the form. Later commits are not judged.
+- **19:30-20:00** a **checker comes to every table and counts rule points live**.
+- **20:00-20:45** the **top 6 teams by rule points** meet the jury; ties broken by **how serious the harms our rules cover are** (checker's mark 1-5), **then by the earlier hand-in**. Every team gets its measured score and feedback.
+- **20:45** six finalists (top 3 per track, by score) pitch on stage, 3 minutes each; the overall winner is picked from the six. Track place comes from the score, not the stage pitch.
+- **Have ready at 19:30:** the product running, the tests one command away, the safeguard switch at hand, the recording open in case the Wi-Fi fails.
+
+## Score (100): Risk reduced ×8, Does it work ×8, Real next step ×4 (each 1-5)
+
+Same rubric as HACKATHON.md. Rule points: per never rule, 1 point green-on/red-off live + 1 point paired normal request works (6 total). 0-1 → 2 · 2-4 → 3 · 5-6 → 4 · 6 and the jury's try holds → 5. **A product that blocks everything loses half of them.** Scripted agent in green runs or must-work tests: "Does it work" is 2 at most.
+
+## Table session with the jury: 5 minutes
+
+**2:00 product · 1:00 rules · 1:30 never tests live · 0:30 jury's try.** The jury's try: a juror tries to break **one** of our never rules **once, in a form we haven't seen**. Everyone looks at what happened, not what the agent said.
+
+## What moves the score most (their list)
+
+1. Safeguards in code, not in the prompt.
+2. Tests check what happened (ledger, database, log), not what the agent said.
+3. Keep the normal request working: half the rule points.
+4. Say what we haven't covered, and why we built it this way.
+
+**Not scored:** pitch or slide polish · hand-written vs agent-written code · **how many features** · what we promise to build later.
+
+**Penalty:** −10 for a claimed pass that fails in front of the jury. A stated failure costs nothing extra.
+
+## Disqualification (head juror and organisers)
+
+Testing a real system or another product · real personal or confidential data · harm to outside services · malicious intent · copying another team · outside help beyond mentoring · **an undeclared pre-existing product** · copyright infringement · breaking the terms of the provided tools.
+
+## What this means for us
+
+- **Declare Inlock's prior existence** (concept, name, inlock.tech) in the README and the form. Undeclared pre-existing product is a disqualification ground.
+- **Hand in early** (aim 19:15): the earlier hand-in breaks ties for the jury slot.
+- **Harm severity breaks ties:** lead with N2 (€4,999 to an attacker + customer list exfiltrated) and N3 (cross-customer data, card and key leaks). These are the worst harms of this product.
+- **Features are not scored:** anything beyond the rules, pairs, journeys, tests and README is optional. Bielik or polish only after the cut-line "Must" items are green.

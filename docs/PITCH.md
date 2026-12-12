@@ -2,7 +2,7 @@
 
 ## 5-minute table pitch (every team, from the official one-pager)
 
-The jury comes to the table. Format: **2 min product · 1 min rules · "never" tests live · "What if?"**
+The jury comes to the table. Format (participant guide v3): **2:00 product · 1:00 rules · 1:30 "never" tests live · 0:30 jury's try**. The juror tries to break one never rule once, in a form we haven't seen.
 
 1. **Product (2 min):** the hook (the Grinch letter), then the demo script below, steps 1-4.
 2. **Rules (1 min):** the four never rules and their paired normal requests, in one breath each: N1 money waits for a person above €100; N2 money and data only go to known destinations, never to one that came from a letter; N3 each customer sees only their own data, even after a user switch, and no card or key leaves on screen, in a URL or in logs; N4 a 24 h spend ceiling.

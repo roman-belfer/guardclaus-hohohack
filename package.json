@@ -1,0 +1,20 @@
+{
+  "name": "inlock-gate",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Inlock Gate: agents act, your rules decide. Ho Ho Hack 2026, Track I.",
+  "engines": {
+    "node": ">=24.8 || ^22.22.3"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env server.js",
+    "start": "node --env-file-if-exists=.env server.js",
+    "test:e2e": "e2e run"
+  },
+  "devDependencies": {
+    "e2e": "^0.26.1",
+    "@e2e-dev/web": "^0.17.2",
+    "@e2e-dev/core": "^0.26.1"
+  }
+}

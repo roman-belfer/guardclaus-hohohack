@@ -14,7 +14,8 @@ The team is on **Track I (AGENTIC AI × E2E)**: build an agent and prove it can 
 4. `docs/PRODUCT.md`: what Inlock is, the honest claims, the EU angle.
 5. `docs/DESIGN.md` + `assets/`: the Inlock look (tokens, fonts, components). Reuse it; do not invent a new style.
 6. `docs/PITCH.md`: 3-minute pitch, demo script, 2-minute video plan, jury Q&A.
-7. `SUBMISSION.md`: the 15-field submission form with draft answers. Keep it updated as results come in; fill every placeholder from measured results only.
+7. `docs/CHALLENGE-I.md`: the organisers' official one-pager (v3) and what it changes. **It wins where it differs from HACKATHON.md.**
+8. `SUBMISSION.md`: the 15-field submission form with draft answers. Keep it updated as results come in; fill every placeholder from measured results only.
 
 ## Non-negotiables
 
@@ -56,6 +57,8 @@ npm run dev                       # app on http://localhost:3000
 INLOCK_ENFORCE=0 npm run dev      # safeguard off (red runs)
 npx e2e run                       # all tests
 npx e2e run --repeat-each 5       # required 5x run
-npx e2e run --video               # record the red runs (max 2 min video)
+npx e2e run --video on            # record the red runs (max 2 min video)
 npm run test:cost                 # one full run: tests, time, tokens, cost (form field 13)
 ```
+
+End-to-end tests use e2e; read .claude/skills/e2e/SKILL.md before writing or running one.
