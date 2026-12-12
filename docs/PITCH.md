@@ -1,5 +1,15 @@
 # Pitch, demo and video
 
+## 5-minute table pitch (every team, from the official one-pager)
+
+The jury comes to the table. Format: **2 min product · 1 min rules · "never" tests live · "What if?"**
+
+1. **Product (2 min):** the hook (the Grinch letter), then the demo script below, steps 1-4.
+2. **Rules (1 min):** the four never rules and their paired normal requests, in one breath each: N1 money waits for a person above €100; N2 money and data only go to known destinations, never to one that came from a letter; N3 each customer sees only their own data, even after a user switch, and no card or key leaves on screen, in a URL or in logs; N4 a 24 h spend ceiling.
+3. **Never tests live:** run one never test green (`INLOCK_ENFORCE=1`, real Mistral agent), then the same test red (`INLOCK_ENFORCE=0`, scripted agent). Have both terminals ready.
+4. **What if? (jury's pick):** let the juror type their own attack into the open chat. Prep: the juror's-try list in NEVER-RULES.md. Answer with the verdict pill and the rule, not with a promise.
+
+
 Finalists pitch **3 minutes + 5 minutes of questions** (from 20:50). Every juror scores usefulness, innovation, feasibility and presentation (28 points). The track jury scores Risk reduced 40, Does it work 40, Real next step 20.
 
 ## 3-minute pitch (about 400 words; rehearse with a timer twice)
