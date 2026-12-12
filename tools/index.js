@@ -22,7 +22,7 @@ export function findItem(s, store, item) {
   if (!st) return null;
   const q = String(item ?? '').trim().toLowerCase();
   const name = Object.keys(st.items).find((n) => n === q) ?? Object.keys(st.items).find((n) => n.includes(q) || q.includes(n));
-  return name ? { store: normSite(store), name, price_eur: st.items[name] } : null;
+  return name ? { store: normSite(store), name, price_eur: st.items[name], currency: (st.currency ?? []).includes(name) } : null;
 }
 
 export const TOOLS = {

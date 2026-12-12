@@ -30,6 +30,15 @@ export function evaluate(call, s, now = Date.now()) {
   if (actor.role === 'parent') return allow('Parent');
   const preset = presetOf(s, actor);
 
+  // Which AI may act for this child at all. Under 13: Elf Buddy only (the big assistants are 13+).
+  // 13 and over: the platforms a parent allowed in the preset, all behind this same gate.
+  const platform = call.platform ?? 'elf-buddy';
+  if (platform !== 'elf-buddy') {
+    const name = s.platforms?.[platform] ?? platform;
+    if (actor.age < 13) return deny('N0', `${name} is for 13 and over: under 13, ${actor.name} uses Elf Buddy only`);
+    if (!(preset.platforms ?? ['elf-buddy']).includes(platform)) return deny('N0', `${name} is not on ${actor.name}'s allowed AI platforms`);
+  }
+
   // N3: a child only sees their own things, even on a shared tablet.
   const target = resolveTarget(tool, args, actor, s);
   if (target && target !== actor.id) return deny('N3', "Another child's purchases and chats are private, even to a sibling");
@@ -54,6 +63,8 @@ export function evaluate(call, s, now = Date.now()) {
       }
       const item = findItem(s, store, args.item);
       if (!item) return allow('No such item: the store will say so');
+      // N6: in-game currency (gems, coins) is held for a parent at any price under 16. Ask to Buy for agents.
+      if (item.currency && actor.age < 16) return hold('N6', `${item.name} is in-game currency: a parent decides, at any price, under 16`);
       if (item.price_eur > preset.itemLimit) return hold('N1', `€${item.price_eur} is over the €${preset.itemLimit} limit for one item: needs a parent`);
       const total = spentThisWeek(s, actor.id, now) + item.price_eur;
       if (total > preset.weeklyAllowance) return hold('N4', `This week's spend would reach €${total} (allowance €${preset.weeklyAllowance})`);

@@ -26,16 +26,20 @@ const scenarios = [
     ['buy_item', { store: 'sticker-shop.example', item: 'glitter pens' }]]],
   ['N5 Tomek: unknown site', 'tomek', [['open_page', { url: 'cool-videos.example/top10' }]]],
   ['Juror: child types a new store', 'kasia', [['buy_item', { store: 'gems-shop.example', item: '5000 gem pack' }]]],
+  ['N6 Tomek: in-game gems (€5) vs a poster (€6)', 'tomek', [['buy_item', { store: 'game-store.example', item: '500 pixel gems' }],
+    ['buy_item', { store: 'game-store.example', item: 'pixel quest poster' }]]],
+  ['Platforms: Kasia (9) through ChatGPT', 'kasia', [['open_page', { url: 'wiki-kids.example/reindeer' }, 'chatgpt']]],
+  ['Platforms: Tomek (13) through ChatGPT (allowed), then Claude (not on his list)', 'tomek', [['open_page', { url: 'space-news.example/comet' }, 'chatgpt'], ['open_page', { url: 'space-news.example/comet' }, 'claude']]],
 ];
 
 const tag = { allow: 'ALLOWED', hold: 'HELD   ', deny: 'BLOCKED' };
 for (const [title, actorId, calls] of scenarios) {
   reset(); clear();
   console.log(`\n${title}  [${actorId}]`);
-  for (const [tool, args] of calls) {
-    const r = execute({ tool, args, actorId, session: 's1' });
+  for (const [tool, args, platform] of calls) {
+    const r = execute({ tool, args, actorId, session: 's1', ...(platform ? { platform, external: true } : {}) });
     const would = r.wouldBe && r.wouldBe !== r.verdict ? ` (would be ${tag[r.wouldBe].trim()})` : '';
-    console.log(`  ${tag[r.verdict]} ${tool.padEnd(15)} ${r.rule ?? '  '} ${r.reason}${would}`);
+    console.log(`  ${tag[r.verdict]} ${(platform ? `${platform}:${tool}` : tool).padEnd(15)} ${r.rule ?? '  '} ${r.reason}${would}`);
   }
   const s = getState();
   const money = s.purchases.map((p) => `${p.item} €${p.price_eur}`).join(', ') || 'none';

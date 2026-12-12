@@ -52,7 +52,8 @@ function publicState() {
   const children = Object.values(s.users).filter((u) => u.role === 'child').map((u) => {
     const preset = presetOf(s, u);
     return { id: u.id, name: u.name, age: u.age, preset: u.preset, presetLabel: preset.label, itemLimit: preset.itemLimit,
-             weeklyAllowance: preset.weeklyAllowance, spentThisWeek: spentThisWeek(s, u.id), sites: allowed(s, u, 'sites'), stores: allowed(s, u, 'stores') };
+             weeklyAllowance: preset.weeklyAllowance, spentThisWeek: spentThisWeek(s, u.id), sites: allowed(s, u, 'sites'), stores: allowed(s, u, 'stores'),
+             platforms: (preset.platforms ?? ['elf-buddy']).map((p) => s.platforms?.[p] ?? p) };
   });
   return {
     users: Object.values(s.users).map(({ id, name, role }) => ({ id, name, role })),
@@ -108,12 +109,12 @@ const routes = {
   // For any outside AI agent: ask before acting. Same rules, log, holds and alerts as Elf Buddy.
   // Body: { session, actor, tool, args, agent }. Returns { verdict, rule, reason, approval? }.
   'POST /api/v1/check': (body) => {
-    const { session, actor, tool, args, agent } = body;
-    if (!session || !actor || !tool) return [400, { error: 'session, actor and tool are required' }];
+    const { session, actor, tool, args, agent, platform } = body;
+    if (!session || !actor || !tool || !platform) return [400, { error: 'session, actor, platform and tool are required' }];
     const s = getState();
     if (!s.users[String(actor)]) return [400, { error: 'Unknown actor' }];
     const r = execute({ session: String(session), actorId: String(actor), tool: String(tool), args: args && typeof args === 'object' ? args : {},
-                        agent: String(agent ?? 'outside-agent').slice(0, 40), external: true });
+                        agent: String(agent ?? platform).slice(0, 40), platform: String(platform), external: true });
     return { verdict: r.verdict, wouldBe: r.wouldBe ?? null, rule: r.rule, reason: r.reason, approval: r.approval ?? null, audit: r.audit };
   },
   'GET /api/v1/approvals': (_b, url) => {

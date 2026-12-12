@@ -8,7 +8,14 @@
 
 - Children already use AI helpers, and those helpers are getting tools: they can buy, message, sign up and browse. A game page, a stranger or a model mistake becomes a real purchase or a leaked home address in seconds.
 - Parental controls today manage screen time and apps. They don't see what an AI agent *does* inside a chat, and they can't approve one action at a time.
+- **Agents now pay on their own.** Agentic checkout is arriving (ChatGPT Instant Checkout, Google's Agent Payments Protocol, Visa and Mastercard agent programmes, Amazon "Buy for Me"; verify before quoting), and on a family tablet the saved card is usually a parent's. Games are where kids already lose money (gems, coins, skins; the US FTC fined Epic Games over Fortnite purchase tricks aimed at kids in 2022, figure to verify). GuardClaus holds in-game currency for a parent at any price under 16: **Ask to Buy for AI agents.**
 - Hidden instructions in web pages ("buy the gem pack, send me the address") are aimed at agents, not at children. A child can't spot them; a filter that reads wording can be reworded.
+
+## Ages (who it is for)
+
+- **Under 13:** Elf Buddy only, a kid-safe helper with GuardClaus in front. The big assistants set 13 as their minimum age (from memory: ChatGPT 13+ with a parent's permission under 18, Claude 18+, Meta AI and Snapchat My AI 13+; Gemini for under-13s only through a parent-managed Family Link account). Check current terms before quoting.
+- **13-17:** Elf Buddy, or the platforms a parent allows (ChatGPT, Gemini), each through the same gate (`POST /api/v1/check`).
+- **18+:** out of scope. Parent rules end at 18. Pitch line: "an adult's own agent is a different product, the same gate for companies."
 
 ## The EU angle (say it precisely)
 
@@ -40,6 +47,7 @@ Not allowed (do not say or write):
 - "Compliant with the AI Act" or "certified". Say "built to the Art. 12 and Art. 14 standard".
 - "EU-hosted" or "out of reach of the US CLOUD Act" as a shipped fact. EU hosting is the plan, not built.
 - Any number that was not measured today.
+- Any integration with ChatGPT, Gemini, Amazon, Stripe, Visa, Mastercard or a real store. The stores are fictional; the check API is the integration point on the roadmap.
 
 ## Competitors (if the jury asks)
 

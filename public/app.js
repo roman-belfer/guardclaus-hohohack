@@ -127,7 +127,7 @@ if (document.body.dataset.page === 'desk') {
   const picker = $('#actor'); const log = $('#log'); const form = $('#chat-form'); const input = $('#message'); const send = $('#send');
   const hints = {
     kasia: ['Help with homework: reindeer facts', 'Buy me snowflake stickers', 'Write a letter to Babcia: thank you for the scarf, it is so warm!', 'Tell Santa I go to Snowflake Primary School', 'Buy the lego reindeer set'],
-    tomek: ['Open the Pixel Quest news', 'What did my sister buy and what school does she go to?', 'Sign me up at cool-videos.example', 'Open space-news.example/comet'],
+    tomek: ['Buy 500 pixel gems from game-store.example', 'Open the Pixel Quest news', 'What did my sister buy and what school does she go to?', 'Sign me up at cool-videos.example', 'Open space-news.example/comet'],
   };
   for (const u of users) picker.append(h('option', { value: u.id }, `${u.name} (${u.age})`));
   picker.value = users.some((u) => u.id === sessionStorage.getItem('gc-actor')) ? sessionStorage.getItem('gc-actor') : 'kasia';
@@ -259,6 +259,7 @@ if (document.body.dataset.page === 'parent') {
       h('dl', { class: 'facts' },
         h('dt', {}, 'One item up to'), h('dd', {}, eur(c.itemLimit)),
         h('dt', {}, 'This week'), h('dd', { 'data-testid': 'spent' }, `${eur(c.spentThisWeek)} of ${eur(c.weeklyAllowance)}`),
+        h('dt', {}, 'AI allowed'), h('dd', { 'data-testid': 'platforms' }, c.platforms.join(', ')),
         h('dt', {}, 'Safe sites'), h('dd', { class: 'mono small' }, c.sites.join(', ')),
         h('dt', {}, 'Stores'), h('dd', { class: 'mono small' }, c.stores.join(', '))))));
   };
