@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="GuardClaus">
+  <!-- GuardClaus mark, full size: a shield with Santa's hat. Thin strokes: use at 96px and up. -->
+  <rect width="1024" height="1024" fill="#0B1220"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="22">
+    <path stroke="#9CC9FF" d="M512 170 L790 272 V500 C790 690 670 800 512 862 C354 800 234 690 234 500 V272 Z"/>
+    <g stroke="#7FE0C2">
+      <rect x="345" y="588" width="302" height="60" rx="30"/>
+      <path d="M380 588 C400 470 450 390 540 334 C585 307 615 310 636 332"/>
+      <path d="M622 352 C575 368 560 410 568 458 C576 506 596 548 612 582"/>
+      <circle cx="660" cy="362" r="30"/>
+    </g>
+  </g>
+</svg>
